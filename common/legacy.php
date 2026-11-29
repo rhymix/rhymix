@@ -709,8 +709,10 @@ function zdate($str, $format = 'Y-m-d H:i:s', $conversion = false): ?string
 	// change day and am/pm for each language
 	if(preg_match('/[MFAa]/', $format))
 	{
-		$unit_week = (Array)lang('unit_week');
-		$unit_meridiem = (Array)lang('unit_meridiem');
+		$unit_week = lang('unit_week');
+		$unit_meridiem = lang('unit_meridiem');
+		$unit_week = $unit_week instanceof ArrayObject ? $unit_week->getArrayCopy() : (array)$unit_week;
+		$unit_meridiem = $unit_meridiem instanceof ArrayObject ? $unit_meridiem->getArrayCopy() : (array)$unit_meridiem;
 		$result = str_replace(array('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'), $unit_week, $result);
 		$result = str_replace(array('am', 'pm', 'AM', 'PM'), $unit_meridiem, $result);
 	}
