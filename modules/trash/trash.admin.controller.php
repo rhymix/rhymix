@@ -222,6 +222,7 @@ class TrashAdminController extends Trash
 	function _emptyTrash($trashSrls)
 	{
 		if(!is_array($trashSrls)) return false;
+		if(!count($trashSrls)) return true;
 		$args = new stdClass();
 		$args->trashSrls = $trashSrls;
 		$output = executeQuery('trash.deleteTrash', $args);
