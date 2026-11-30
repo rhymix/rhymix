@@ -271,14 +271,14 @@ class Lang
 					return $this->getFromDefaultLang($key);
 				}
 			}
-			return is_array($lang) ? new \ArrayObject($lang, 3) : $lang;
+			return is_array($lang) ? new \ArrayObject($lang, \ArrayObject::ARRAY_AS_PROPS) : $lang;
 		}
 
 		// Search custom translations first.
 		if (isset($this->_loaded_plugins['_custom_']->{$key}))
 		{
 			$lang = $this->_loaded_plugins['_custom_']->{$key};
-			return is_array($lang) ? new \ArrayObject($lang, 3) : $lang;
+			return is_array($lang) ? new \ArrayObject($lang, \ArrayObject::ARRAY_AS_PROPS) : $lang;
 		}
 
 		// Search other plugins.
@@ -287,7 +287,7 @@ class Lang
 			if (isset($this->_loaded_plugins[$plugin_name]->{$key}))
 			{
 				$lang = $this->_loaded_plugins[$plugin_name]->{$key};
-				return is_array($lang) ? new \ArrayObject($lang, 3) : $lang;
+				return is_array($lang) ? new \ArrayObject($lang, \ArrayObject::ARRAY_AS_PROPS) : $lang;
 			}
 		}
 
