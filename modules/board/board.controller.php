@@ -94,11 +94,13 @@ class BoardController extends Board
 		}
 
 		// Check document_srl
+		$is_saved_doc = false;
 		if ($obj->document_srl)
 		{
 			$oDocument = DocumentModel::getDocument($obj->document_srl);
 			if (!$oDocument->isExists())
 			{
+				$is_saved_doc = true;
 				if (!checkUserSequence($obj->document_srl))
 				{
 					$obj->document_srl = getNextSequence();
@@ -231,11 +233,18 @@ class BoardController extends Board
 		else
 		{
 			// Set update order and list order.
-			$obj->update_order = $obj->list_order = $obj->document_srl * -1;
+			if ($is_saved_doc)
+			{
+				$obj->update_order = $obj->list_order = getNextSequence() * -1;
+			}
+			else
+			{
+				$obj->update_order = $obj->list_order = $obj->document_srl * -1;
+			}
 
 			// Insert
 			$oDocumentController = DocumentController::getInstance();
-			$output = $oDocumentController->insertDocument($obj);
+			$output = $oDocumentController->insertDocument($obj, false, false, !$is_saved_doc);
 			$msg_code = 'success_registed';
 
 			if ($output->toBool())
