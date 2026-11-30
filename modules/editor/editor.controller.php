@@ -350,7 +350,8 @@ class EditorController extends Editor
 
 		// Escape and clean the title and content
 		$args->title = escape($args->title);
-		$args->content = Rhymix\Framework\Filters\HTMLFilter::clean($args->content);
+		$allow_editor_components = array_keys(get_object_vars(EditorModel::getComponentList()));
+		$args->content = Rhymix\Framework\Filters\HTMLFilter::clean($args->content, false, $allow_editor_components);
 
 		return executeQuery('editor.insertSavedDoc', $args);
 	}

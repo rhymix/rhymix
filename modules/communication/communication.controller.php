@@ -196,7 +196,8 @@ class CommunicationController extends communication
 	{
 		// Encode the title and content.
 		$title = escape($title, false);
-		$content = Rhymix\Framework\Filters\HTMLFilter::clean((string)$content);
+		$allow_editor_components = array_keys(get_object_vars(EditorModel::getComponentList()));
+		$content = Rhymix\Framework\Filters\HTMLFilter::clean((string)$content, false, $allow_editor_components);
 		if (config('db.master.charset') !== 'utf8mb4')
 		{
 			$title = utf8_mbencode($title);
@@ -322,9 +323,12 @@ class CommunicationController extends communication
 			$title,
 		]);
 
+		$allow_editor_components = array_keys(get_object_vars(EditorModel::getComponentList()));
+		$content = Rhymix\Framework\Filters\HTMLFilter::clean((string)$content, false, $allow_editor_components);
+
 		$mail_content = vsprintf('From: %s<br><hr><br>%s<br><hr><br>%s<br><a href="%s" target="_blank">%s</a>', [
 			$sender->nick_name,
-			utf8_mbencode(Rhymix\Framework\Filters\HTMLFilter::clean((string)$content)),
+			utf8_mbencode($content),
 			Context::getSiteTitle(),
 			$view_url, $view_url,
 		]);

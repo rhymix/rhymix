@@ -2285,9 +2285,13 @@ class MemberController extends Member
 	 */
 	public static function putSignature($member_srl, $signature)
 	{
-		if((!$signature = utf8_trim(removeHackTag($signature))) || is_empty_html_content($signature))
+		// Clean HTML
+		$allow_editor_components = array_keys(get_object_vars(EditorModel::getComponentList()));
+		$signature = Rhymix\Framework\Filters\HTMLFilter::clean((string)$signature, false, $allow_editor_components);
+		$signature = utf8_trim(utf8_clean($signature));
+		if ($signature === '' || is_empty_html_content($signature))
 		{
-			getController('member')->delSignature($member_srl);
+			self::delSignature($member_srl);
 			return;
 		}
 
@@ -2300,7 +2304,7 @@ class MemberController extends Member
 		}
 		$obj->content = $signature;
 		$obj->editor_skin = $config->signature_editor_skin;
-		$signature = getModel('editor')->converter($obj);
+		$signature = EditorModel::converter($obj);
 
 		$filename = RX_BASEDIR . sprintf('files/member_extra_info/signature/%s%d.signature.php', getNumberingPath($member_srl), $member_srl);
 		$buff = sprintf('<?php if(!defined("__XE__")) exit();?>%s', $signature);
