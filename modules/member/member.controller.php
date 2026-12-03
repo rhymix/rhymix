@@ -2682,17 +2682,14 @@ class MemberController extends Member
 		if (isset($config->max_error_count) && $config->max_error_count > 0)
 		{
 			// Check the last successful login from the same IP.
+			$check_after = time() - ($config->max_error_count_time ?? 300);
 			$output = executeQuery('member.getLastAuthLog', [
 				'action_type' => 'login',
 				'ipaddress' => \RX_CLIENT_IP,
 			]);
 			if ($output->toBool() && $output->data)
 			{
-				$check_after = ztime($output->data->regdate) + 1;
-			}
-			else
-			{
-				$check_after = time() - ($config->max_error_count_time ?? 300);
+				$check_after = max($check_after, ztime($output->data->regdate) + 1);
 			}
 
 			// Check the number of failed login attempts from the same IP since the last successful login.
@@ -2715,7 +2712,7 @@ class MemberController extends Member
 					}
 					self::insertAuthLog($member_info->member_srl, 'login_rate_limited', $action_data);
 
-					$term = ($config->max_error_count_time ?? 300) - (time() - ztime($output->data->last_update));
+					$term = max(0, ($config->max_error_count_time ?? 300) - (time() - ztime($output->data->last_update)));
 					if($term < 60) $term = intval($term).lang('unit_sec');
 					elseif(60 <= $term && $term < 3600) $term = intval($term/60).lang('unit_min');
 					elseif(3600 <= $term && $term < 86400) $term = intval($term/3600).lang('unit_hour');
