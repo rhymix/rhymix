@@ -20,12 +20,12 @@
 	</actions>
 	<eventHandlers>
 		<eventHandler before="document.manage" class="controller" method="triggerManageDocument" />
-		<eventHandler before="document.insertDocument" class="controller" method="triggerInsertDocument" />
-		<eventHandler before="document.updateDocument" class="controller" method="triggerInsertDocument" />
+		<eventHandler before="document.publishDocument" class="controller" method="triggerInsertDocument" />
+		<eventHandler before="document.updateDocument" class="controller" method="triggerUpdateDocument" />
 		<eventHandler before="document.updateVotedCount" class="controller" method="triggerVote" />
 		<eventHandler before="document.declaredDocument" class="controller" method="triggerDeclare" />
 		<eventHandler before="comment.insertComment" class="controller" method="triggerInsertComment" />
-		<eventHandler before="comment.updateComment" class="controller" method="triggerInsertComment" />
+		<eventHandler before="comment.updateComment" class="controller" method="triggerUpdateComment" />
 		<eventHandler before="comment.updateVotedCount" class="controller" method="triggerVote" />
 		<eventHandler before="comment.declaredComment" class="controller" method="triggerDeclare" />
 		<eventHandler before="communication.sendMessage" class="controller" method="triggerSendMessage" />

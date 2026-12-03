@@ -21,15 +21,27 @@
 		const core_update = $('.core_update');
 		if (core_update.length) {
 			$.ajax({
-				url: 'https://api.rhymix.org/version.json',
+				url: 'https://api.rhymix.org/core/latest.json',
 				dataType: 'json',
 				cache: true,
 				success: function(data) {
+					if (!data || !data.latest_version || !data.latest_version.version) {
+						return;
+					}
 					const current_version = version_decode(core_update.data('currentVersion'));
-					const latest_version = version_decode(data.latest);
+					const latest_version = version_decode(data.latest_version.version);
+					const last_security_version = data.latest_security_patch ? version_decode(data.latest_security_patch.version) : 0;
 					if (latest_version > current_version) {
-						let version_replace = core_update.find('p').first();
-						version_replace.html(version_replace.html().replace('$VERSION', data.latest));
+						let core_update_text = core_update.find('.core_update_text');
+						let core_update_link = core_update.find('.core_update_link');
+						let is_security_patch = core_update.find('.is_security_patch');
+						core_update_text.html(core_update_text.html().replace('$VERSION', data.latest_version.version));
+						if (data.latest_version.release_notes) {
+							core_update_link.attr('href', data.latest_version.release_notes);
+						}
+						if (data.latest_version.is_security_patch || last_security_version > current_version) {
+							is_security_patch.show();
+						}
 						core_update.show();
 					}
 				}

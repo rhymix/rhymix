@@ -223,18 +223,18 @@ function getNextSequence(): int
 /**
  * Set Sequence number to session
  *
- * @deprecated
  * @param int $seq sequence number
+ * @param string $type Type of sequence (optional)
  * @return void
  */
-function setUserSequence($seq): void
+function setUserSequence($seq, string $type = 'any'): void
 {
 	if (!isset($_SESSION['seq']) || !is_array($_SESSION['seq']))
 	{
 		$_SESSION['seq'] = array();
 	}
 	$seq = intval($seq);
-	$_SESSION['seq'][$seq] = $seq;
+	$_SESSION['seq'][$seq] = $type;
 	if (count($_SESSION['seq']) > 1000)
 	{
 		$_SESSION['seq'] = array_slice($_SESSION['seq'], 600, null, true);
@@ -244,14 +244,14 @@ function setUserSequence($seq): void
 /**
  * Check Sequence number grant
  *
- * @deprecated
  * @param int $seq sequence number
+ * @param string $type Type of sequence (optional)
  * @return bool
  */
-function checkUserSequence($seq): bool
+function checkUserSequence($seq, string $type = 'any'): bool
 {
 	$seq = intval($seq);
-	return isset($_SESSION['seq']) && in_array($seq, $_SESSION['seq']);
+	return isset($_SESSION['seq']) && isset($_SESSION['seq'][$seq]) && ($type === 'any' || $type === $_SESSION['seq'][$seq]);
 }
 
 /**

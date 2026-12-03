@@ -1027,12 +1027,13 @@ class FileController extends File
 		}
 
 		// Set storage path by checking if the attachement is an image or other kinds of file
+		$direct = Rhymix\Framework\Filters\FilenameFilter::isDirectDownload($args->source_filename);
 		if(!empty($file_info['save_path']))
 		{
 			$storage_path = dirname(FileHandler::getRealPath($file_info['save_path']));
 			$uploaded_filename = basename($file_info['save_path']);
 		}
-		elseif($direct = Rhymix\Framework\Filters\FilenameFilter::isDirectDownload($args->source_filename))
+		elseif($direct)
 		{
 			$storage_path = $this->getStoragePath('images', $args->file_srl, $module_srl, $upload_target_srl, $args->regdate);
 			$uploaded_filename = null;

@@ -621,9 +621,21 @@ class BoardView extends Board
 		}
 		else
 		{
-			if ($this->module_info->use_anonymous !== 'Y')
+			$search_member_srl = intval(Context::get('member_srl'));
+			if ($search_member_srl > 0)
 			{
-				$args->member_srl = abs(intval(Context::get('member_srl'))) ?: null;
+				if ($this->module_info->use_anonymous === 'Y')
+				{
+					return $this->dispBoardMessage('msg_not_founded', 404);
+				}
+				else
+				{
+					$args->member_srl = $search_member_srl;
+				}
+			}
+			if ($search_member_srl < 0)
+			{
+				return $this->dispBoardMessage('msg_not_founded', 404);
 			}
 		}
 
