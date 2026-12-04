@@ -2,11 +2,31 @@ parameters:
 	level: 0
 	bootstrapFiles:
 		- common/constants.php
+		- common/autoload.php
+
+		# warning loading order
+		- classes/object/Object.class.php
+		- common/framework/AbstractWidget.php
+		- common/framework/AbstractController.php
+		- classes/module/ModuleObject.class.php
+
+		# non ordering
+		- classes/widget/WidgetHandler.class.php
+		- classes/xml/XmlParser.class.php
+
+		# extravar module
+		- modules/extravar/models/ValueCollection.php
+		- modules/extravar/models/Value.php
+		- classes/extravar/Extravar.class.php
+
 	paths:
 		- classes
 		- common
 	scanDirectories:
+		- common/framework
+		- classes
 		- modules
+		- widgets
 	excludePaths:
 		analyse:
 			- */vendor/*
@@ -15,7 +35,6 @@ parameters:
 			- */tests/*
 			- modules/*/skins
 			- widgets/*/skins
-			- widgetstyles
 	universalObjectCratesClasses:
 		- BaseObject
 	dynamicConstantNames:
@@ -31,10 +50,7 @@ parameters:
 	tips:
 		treatPhpDocTypesAsCertain: false
 	ignoreErrors:
-		-
-			identifier: constructor.unusedParameter
-		-
-			identifier: class.nameCase
-		-
-			identifier: missingType.iterableValue
-
+		- identifier: constructor.unusedParameter
+		- identifier: class.nameCase
+		- identifier: missingType.iterableValue
+		- '#Call to static method getInstance\(\) on an unknown class DB\.#'
