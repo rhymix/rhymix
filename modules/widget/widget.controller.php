@@ -429,8 +429,11 @@ class WidgetController extends Widget
 			$widget_cache = intval(floatval($widget_cache) * 60);
 		}
 
+		// Generate the cache key for this widget.
+		$cache_key = 'widget_cache:' . $widget_sequence . ':' . $lang_type;
+
 		// If widget cache is disabled, just execute the widget and return the result.
-		if(!$ignore_cache && !$widget_cache)
+		if ($ignore_cache || !$widget_cache)
 		{
 			$oWidget = $this->getWidgetObject($widget);
 			if (!$oWidget || !method_exists($oWidget, 'proc'))
@@ -447,11 +450,14 @@ class WidgetController extends Widget
 			}
 
 			$widget_content = $oWidget->proc($args);
+			if ($widget_cache)
+			{
+				Rhymix\Framework\Cache::delete($cache_key);
+			}
 			return Context::replaceUserLang($widget_content);
 		}
 
 		// If cached data exists, return it.
-		$cache_key = 'widget_cache:' . $widget_sequence . ':' . $lang_type;
 		$cache_data = Rhymix\Framework\Cache::get($cache_key);
 		if (is_object($cache_data) && isset($cache_data->assets))
 		{

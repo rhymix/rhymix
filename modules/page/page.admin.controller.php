@@ -314,22 +314,20 @@ class PageAdminController extends Page
 		$oWidgetController = getController('widget');
 		$oWidgetController->recompileWidget($content);
 
-		if($module_info->page_type == 'WIDGET')
+		if ($module_info->page_type == 'WIDGET')
 		{
-			$path = RX_BASEDIR . 'files/cache/page/';
-			$cache_files = FileHandler::readDir($path, '/^' . $module_info->module_srl . '\./');
-			foreach($cache_files as $file_name)
+			$cache_files = glob(RX_BASEDIR . sprintf('files/cache/page/%d.*.php', $module_info->module_srl));
+			foreach ($cache_files as $cache_file)
 			{
-				FileHandler::removeFile($path . $module_info->module_srl . '.' . $file_name);
+				Rhymix\Framework\Storage::delete($cache_file);
 			}
 		}
-		else if($module_info->page_type == 'OUTSIDE')
+		elseif ($module_info->page_type == 'OUTSIDE')
 		{
-			$path = RX_BASEDIR . 'files/cache/page/';
-			$cache_files = FileHandler::readDir($path, '/^' . $module_info->module_srl . './');
-			foreach($cache_files as $file_name)
+			$cache_files = glob(RX_BASEDIR . sprintf('files/cache/opage/%d.*.php', $module_info->module_srl));
+			foreach ($cache_files as $cache_file)
 			{
-				FileHandler::removeFile($path . $module_info->module_srl . '.' . $file_name);
+				Rhymix\Framework\Storage::delete($cache_file);
 			}
 		}
 
