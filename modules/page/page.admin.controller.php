@@ -308,14 +308,10 @@ class PageAdminController extends Page
 		$columnList = array('module_srl', 'content');
 		$module_info = $oModuleModel->getModuleInfoByModuleSrl($module_srl, $columnList);
 
-		$content = $module_info->content;
-
-		// widget controller re-run of the cache files
-		$oWidgetController = getController('widget');
-		$oWidgetController->recompileWidget($content, false);
-
 		if ($module_info->page_type == 'WIDGET')
 		{
+			$oWidgetController = WidgetController::getInstance();
+			$oWidgetController->recompileWidget($module_info->content . "\n" . $module_info->mcontent, false);
 			$cache_files = glob(RX_BASEDIR . sprintf('files/cache/page/%d.*.php', $module_info->module_srl));
 			foreach ($cache_files as $cache_file)
 			{
