@@ -358,17 +358,15 @@ class WidgetController extends Widget
 	}
 
 	/**
-	 * @brief Re-create specific content within a widget
-	 * Widget on the page and create cache file in the module using
+	 * Extract widgets from content.
+	 *
+	 * @param string $content
+	 * @return array
 	 */
-	function recompileWidget($content)
+	public function extractWidgets($content)
 	{
-		// Language in bringing
-		$lang_list = Context::get('lang_supported');
-
-		// Bringing widget cache sequence
+		$widgets = [];
 		preg_match_all('!<img([^\>]*)widget=([^\>]*?)\>!is', $content, $matches);
-
 		foreach ($matches[0] as $buff)
 		{
 			$xml = simplexml_load_string(trim($buff));
@@ -383,18 +381,47 @@ class WidgetController extends Widget
 				$args->{$key} = strval($val);
 			}
 
-			$widget = $args->widget ?? null;
-			if(!$args || !$widget || empty($args->widget_cache))
+			$args->widget = $args->widget ?? null;
+			if (!$args->widget)
 			{
 				continue;
 			}
 
 			$args->widget_sequence = $args->widget_sequence ?? 0;
 			$args->colorset = $args->colorset ?? '';
+			$widgets[] = $args;
+		}
+		return $widgets;
+	}
 
-			foreach ($lang_list as $lang_type => $val)
+	/**
+	 * Recompile widget caches for the given content.
+	 *
+	 * @param string $content
+	 * @param bool $execute
+	 * @return void
+	 */
+	function recompileWidget($content, $execute = true)
+	{
+		$widgets = $this->extractWidgets($content);
+		$lang_list = Context::get('lang_supported');
+
+		foreach ($widgets as $args)
+		{
+			if ($args->widget && !empty($args->widget_cache))
 			{
-				$this->getCache($widget, $args, $lang_type, true);
+				foreach ($lang_list as $lang_type => $val)
+				{
+					if ($execute || empty($args->widget_sequence))
+					{
+						$this->getCache($args->widget, $args, $lang_type, true);
+					}
+					else
+					{
+						$cache_key = 'widget_cache:' . $args->widget_sequence . ':' . $lang_type;
+						Rhymix\Framework\Cache::delete($cache_key);
+					}
+				}
 			}
 		}
 	}

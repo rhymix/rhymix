@@ -312,7 +312,7 @@ class PageAdminController extends Page
 
 		// widget controller re-run of the cache files
 		$oWidgetController = getController('widget');
-		$oWidgetController->recompileWidget($content);
+		$oWidgetController->recompileWidget($content, false);
 
 		if ($module_info->page_type == 'WIDGET')
 		{
