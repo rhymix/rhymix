@@ -3,8 +3,8 @@
         <table name="spamfilter_log" />
     </tables>
     <columns>
-        <column name="spamfilter_log_srl" default="sequence()" />
-        <column name="ipaddress" default="ipaddress()" />
+		<column name="action_type" var="action_type" />
+        <column name="ipaddress" var="ipaddress" default="ipaddress()" />
         <column name="regdate" var="regdate" default="curdate()" />
     </columns>
 </query>

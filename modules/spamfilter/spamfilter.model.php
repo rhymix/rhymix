@@ -154,14 +154,22 @@ class SpamfilterModel extends Spamfilter
 	/**
 	 * @brief Check the specified time
 	 */
-	public static function checkLimited($isMessage = FALSE)
+	public static function checkLimited($action_type = null)
 	{
+		if ($action_type === true)
+		{
+			$action_type = 'message';
+		}
+		else
+		{
+			$action_type = strval($action_type) ?: null;
+		}
+
 		$config = self::getConfig();
-
-		if($config->limits != 'Y') return new BaseObject();
-		$limit_count = $config->limits_count ?: 3;
-		$interval = $config->limits_interval ?: 10;
-
+		if (!isset($config->limits) || $config->limits !== 'Y')
+		{
+			return new BaseObject();
+		}
 		if (!empty($config->except_ip))
 		{
 			if (Rhymix\Framework\Filters\IpFilter::inRanges(\RX_CLIENT_IP, $config->except_ip))
@@ -170,10 +178,12 @@ class SpamfilterModel extends Spamfilter
 			}
 		}
 
+		$limit_count = $config->limits_count ?: 3;
+		$interval = $config->limits_interval ?: 10;
 		$count = self::getLogCount($interval);
 
 		// Ban the IP address if the interval is exceeded
-		if($count>=$limit_count)
+		if ($count >= $limit_count)
 		{
 			if (\RX_CLIENT_IP_VERSION == 4)
 			{
@@ -190,9 +200,9 @@ class SpamfilterModel extends Spamfilter
 		}
 
 		// If the number of limited posts is not reached, keep creating.
-		if($count)
+		if ($count >= $limit_count - 1)
 		{
-			if($isMessage)
+			if ($action_type === 'message')
 			{
 				$message = sprintf(lang('msg_alert_limited_message_by_config'), $interval);
 			}
@@ -201,11 +211,10 @@ class SpamfilterModel extends Spamfilter
 				$message = sprintf(lang('msg_alert_limited_by_config'), $interval);
 			}
 
-			$oSpamFilterController = getController('spamfilter');
-			$oSpamFilterController->insertLog();
-
+			SpamfilterController::insertLog($action_type);
 			return new BaseObject(-1, $message);
 		}
+
 		return new BaseObject();
 	}
 
@@ -328,6 +337,7 @@ class SpamfilterModel extends Spamfilter
 		$args->ipaddress = $ipaddress;
 		$args->regdate = date("YmdHis", time() - $time);
 		$output = executeQuery('spamfilter.getLogCount', $args);
+		error_log(json_encode($output, JSON_PRETTY_PRINT));
 		$count = $output->data->count;
 		return $count;
 	}
