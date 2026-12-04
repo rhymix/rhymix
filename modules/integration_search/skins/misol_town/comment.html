@@ -18,7 +18,7 @@
 					<div class="content_basic<!--@if($comment->thumbnailExists(240))--> left_img<!--@end-->">
 						<section class="item">
 							<span cond="$comment->thumbnailExists(240)" class="content_image">
-								<img src="{$comment->getThumbnail(240)}" width="80" height="80" alt="{str_replace(array('&amp;amp;','&amp;lt;','&amp;gt;','&amp;quot;','&amp;apos;'),array('&amp;','&lt;','&gt;','&quot;','&apos;'),$comment->getSummary(100))}" />
+								<img src="{$comment->getThumbnail(240)}" width="80" height="80" alt="{$comment->getSummary(100)}" />
 							</span>
 							<h1 class="left_img"|cond="$comment->thumbnailExists(240)">{$lang->comment}</h1>
 							<p class="left_img"|cond="$comment->thumbnailExists(240)">{$comment->getSummary(400)}</p>
