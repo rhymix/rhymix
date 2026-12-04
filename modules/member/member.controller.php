@@ -2683,13 +2683,20 @@ class MemberController extends Member
 		{
 			// Check the last successful login from the same IP.
 			$check_after = time() - ($config->max_error_count_time ?? 300);
-			$output = executeQuery('member.getLastAuthLog', [
-				'action_type' => 'login',
-				'ipaddress' => \RX_CLIENT_IP,
-			]);
-			if ($output->toBool() && $output->data)
+			if (isset($member_info) && $member_info->last_login)
 			{
-				$check_after = max($check_after, ztime($output->data->regdate) + 1);
+				$check_after = max($check_after, ztime($member_info->last_login) + 1);
+			}
+			else
+			{
+				$output = executeQuery('member.getLastAuthLog', [
+					'action_type' => 'login',
+					'ipaddress' => \RX_CLIENT_IP,
+				]);
+				if ($output->toBool() && $output->data)
+				{
+					$check_after = max($check_after, ztime($output->data->regdate) + 1);
+				}
 			}
 
 			// Check the number of failed login attempts from the same IP since the last successful login.
