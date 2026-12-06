@@ -8,6 +8,20 @@ namespace Rhymix\Framework;
 class Image
 {
 	/**
+	 * Known image types.
+	 */
+	const IMAGE_TYPES = [
+		IMAGETYPE_GIF => 'gif',
+		IMAGETYPE_JPEG => 'jpg',
+		IMAGETYPE_JPEG2000 => 'jp2',
+		IMAGETYPE_PNG => 'png',
+		IMAGETYPE_WEBP => 'webp',
+		IMAGETYPE_BMP => 'bmp',
+		IMAGETYPE_PSD => 'psd',
+		IMAGETYPE_ICO => 'ico',
+	];
+
+	/**
 	 * Check if a file is an image
 	 *
 	 * @param string $filename
@@ -72,30 +86,38 @@ class Image
 	 */
 	public static function getImageInfo(string $filename): ?array
 	{
-		if (!self::isImage($filename))
-		{
-			return null;
-		}
+		// magick identify -format "%m %G bits:%z frames:%n rotate:%[exif:Orientation]\n" $filename
 		if (!$image_info = @getimagesize($filename))
 		{
 			return null;
 		}
-		$img_type = [
-			IMAGETYPE_GIF => 'gif',
-			IMAGETYPE_JPEG => 'jpg',
-			IMAGETYPE_JPEG2000 => 'jp2',
-			IMAGETYPE_PNG => 'png',
-			(defined('IMAGETYPE_WEBP') ? IMAGETYPE_WEBP : 18) => 'webp',
-			IMAGETYPE_BMP => 'bmp',
-			IMAGETYPE_PSD => 'psd',
-			IMAGETYPE_ICO => 'ico',
-		];
-		return [
+
+		// Prepare basic information about the image.
+		$result = [
 			'width' => $image_info[0],
 			'height' => $image_info[1],
-			'type' => $img_type[$image_info[2]],
+			'type' => self::IMAGE_TYPES[$image_info[2]] ?? null,
 			'bits' => $image_info['bits'] ?? null,
 			'channels' => $image_info['channels'] ?? null,
+			'rotate' => 0,
 		];
+
+		// Add rotation information for JPG images, if EXIF data is available.
+		if ($result['type'] === 'jpg' && function_exists('exif_read_data'))
+		{
+			$exif = @exif_read_data($filename);
+			if ($exif && isset($exif['Orientation']))
+			{
+				switch ($exif['Orientation'])
+				{
+					case 3: $result['rotate'] = 180; break;
+					case 6: $result['rotate'] = 270; break;
+					case 8: $result['rotate'] = 90; break;
+					default: $result['rotate'] = 0; break;
+				}
+			}
+		}
+
+		return $result;
 	}
 }
