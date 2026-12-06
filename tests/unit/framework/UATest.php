@@ -54,6 +54,19 @@ class UATest extends \Codeception\Test\Unit
 		$this->assertFalse(Rhymix\Framework\UA::isRobot('Mozilla/5.0 (Windows NT 6.1; WOW64; Trident/7.0; AS; rv:11.0) like Gecko'));
 	}
 
+	public function testMarkAsRobot()
+	{
+		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 6.1; WOW64; Trident/7.0; AS; rv:11.0) like Gecko';
+		$this->assertFalse(Rhymix\Framework\UA::isRobot());
+
+		Rhymix\Framework\UA::markAsRobot();
+		$this->assertTrue(Rhymix\Framework\UA::isRobot());
+		Rhymix\Framework\UA::markAsRobot($_SERVER['HTTP_USER_AGENT'], false);
+		$this->assertFalse(Rhymix\Framework\UA::isRobot());
+		Rhymix\Framework\UA::markAsRobot('Googlebot');
+		$this->assertFalse(Rhymix\Framework\UA::isRobot());
+	}
+
 	public function testGetLocale()
 	{
 		$locale = Rhymix\Framework\UA::getLocale('en-US,en;q=0.8,ko-KR;q=0.5,ko;q=0.3');

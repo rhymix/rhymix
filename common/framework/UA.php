@@ -191,6 +191,24 @@ class UA
 	}
 
 	/**
+	 * Mark the current user-agent as a robot.
+	 *
+	 * This is only effective for the duration of the current request.
+	 *
+	 * @param ?string $ua (optional)
+	 * @param bool $is_robot (optional)
+	 * @return void
+	 */
+	public static function markAsRobot(?string $ua = null, bool $is_robot = true): void
+	{
+		$ua = $ua ?? ($_SERVER['HTTP_USER_AGENT'] ?? null);
+		if ($ua)
+		{
+			self::$_robot_cache[$ua] = $is_robot;
+		}
+	}
+
+	/**
 	 * This method parses the Accept-Language header to guess the browser's default locale.
 	 *
 	 * @param string $header (optional)
