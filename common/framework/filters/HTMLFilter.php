@@ -323,6 +323,7 @@ class HTMLFilter
 			'height' => 'Length',
 			'poster' => 'URI',
 			'preload' => 'Enum#auto,metadata,none',
+			'loading' => 'Enum#eager,lazy',
 			'controls' => 'Bool',
 			'muted' => 'Bool',
 			'autoplay' => 'Bool',
