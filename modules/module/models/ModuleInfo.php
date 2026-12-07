@@ -14,6 +14,10 @@ use MenuAdminController;
 use MenuAdminModel;
 use ModuleHandler;
 
+/**
+ * @property ?string $skin
+ * @property ?string $mskin
+ */
 #[\AllowDynamicProperties]
 class ModuleInfo
 {

@@ -163,6 +163,7 @@ class Swift_Transport_MailTransport implements Swift_Transport
             $to = str_replace("\r\n.", "\r\n..", $to);
         }
 
+		$evt = null;
         if ($this->mail($to, $subject, $body, $headers, $this->_formatExtraParams($this->_extraParams, $reversePath))) {
             if ($evt) {
                 $evt->setResult(Swift_Events_SendEvent::RESULT_SUCCESS);
