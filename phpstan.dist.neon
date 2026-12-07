@@ -1,21 +1,26 @@
 parameters:
 	level: 0
 	bootstrapFiles:
-		- common/constants.php
+		- common/autoload.php
 	paths:
 		- classes
 		- common
+		- modules/admin
+		- modules/module
+		- plugins
 	scanDirectories:
+		- classes
+		- common/framework
 		- modules
+		- plugins
 	excludePaths:
 		analyse:
 			- */vendor/*
+			- *.blade.php
 		analyseAndScan:
 			- */lang/*
 			- */tests/*
 			- modules/*/skins
-			- widgets/*/skins
-			- widgetstyles
 	universalObjectCratesClasses:
 		- BaseObject
 	dynamicConstantNames:
@@ -31,10 +36,4 @@ parameters:
 	tips:
 		treatPhpDocTypesAsCertain: false
 	ignoreErrors:
-		-
-			identifier: constructor.unusedParameter
-		-
-			identifier: class.nameCase
-		-
-			identifier: missingType.iterableValue
-
+		- identifier: class.nameCase
