@@ -5,9 +5,8 @@
  *
  * @author NAVER (developers@xpressengine.com)
  */
-class FileObject extends BaseObject
+class FileObject
 {
-
 	/**
 	 * File descriptor
 	 * @var resource
@@ -37,7 +36,7 @@ class FileObject extends BaseObject
 	{
 		if($path != NULL)
 		{
-			$this->Open($path, $mode);
+			$this->open($path, $mode);
 		}
 	}
 

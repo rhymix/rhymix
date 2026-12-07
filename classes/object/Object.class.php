@@ -3,7 +3,7 @@
 /**
  * Every module inherits from BaseObject class.
  *
- * @author NAVER (developers@xpressengine.com)
+ * @phpstan-consistent-constructor
  */
 #[AllowDynamicProperties]
 class BaseObject

@@ -4,6 +4,11 @@ namespace Rhymix\Framework\Drivers\Cache;
 
 use Rhymix\Framework\Drivers\CacheInterface;
 
+/**
+ * The base class for cache drivers.
+ *
+ * @phpstan-consistent-constructor
+ */
 abstract class Base implements CacheInterface
 {
 	/**
@@ -31,6 +36,16 @@ abstract class Base implements CacheInterface
 		}
 
 		return static::$_instances[$class_name];
+	}
+
+	/**
+	 * Direct invocation of the constructor is not permitted.
+	 *
+	 * @param array $config
+	 */
+	protected function __construct(array $config)
+	{
+
 	}
 
 	/**

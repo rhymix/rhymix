@@ -6,6 +6,8 @@ use Rhymix\Framework\Drivers\PushInterface;
 
 /**
  * The base class for other Push drivers.
+ *
+ * @phpstan-consistent-constructor
  */
 abstract class Base implements PushInterface
 {
@@ -22,6 +24,8 @@ abstract class Base implements PushInterface
 
 	/**
 	 * Direct invocation of the constructor is not permitted.
+	 *
+	 * @param array $config
 	 */
 	protected function __construct(array $config)
 	{

@@ -7,6 +7,8 @@ use Rhymix\Framework\Mail;
 
 /**
  * The base class for other mail drivers.
+ *
+ * @phpstan-consistent-constructor
  */
 abstract class Base implements MailInterface
 {
@@ -22,6 +24,8 @@ abstract class Base implements MailInterface
 
 	/**
 	 * Direct invocation of the constructor is not permitted.
+	 *
+	 * @param array $config
 	 */
 	protected function __construct(array $config)
 	{

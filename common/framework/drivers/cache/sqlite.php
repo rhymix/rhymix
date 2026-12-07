@@ -17,8 +17,10 @@ class SQLite extends Base implements \Rhymix\Framework\Drivers\CacheInterface
 
 	/**
 	 * Direct invocation of the constructor is not permitted.
+	 *
+	 * @param array $config
 	 */
-	protected function __construct()
+	protected function __construct(array $config)
 	{
 		$dir = \RX_BASEDIR . 'files/cache/store';
 		if (!Storage::isDirectory($dir))

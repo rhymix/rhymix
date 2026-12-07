@@ -15,6 +15,8 @@ class Memcached extends Base implements \Rhymix\Framework\Drivers\CacheInterface
 
 	/**
 	 * Direct invocation of the constructor is not permitted.
+	 *
+	 * @param array $config
 	 */
 	protected function __construct(array $config)
 	{

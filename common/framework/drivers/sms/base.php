@@ -7,6 +7,8 @@ use Rhymix\Framework\SMS;
 
 /**
  * The base class for other SMS drivers.
+ *
+ * @phpstan-consistent-constructor
  */
 abstract class Base implements SMSInterface
 {
@@ -28,6 +30,8 @@ abstract class Base implements SMSInterface
 
 	/**
 	 * Direct invocation of the constructor is not permitted.
+	 *
+	 * @param array $config
 	 */
 	protected function __construct(array $config)
 	{
