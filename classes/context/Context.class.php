@@ -880,7 +880,7 @@ class Context
 
 		if (!(($GLOBALS['lang'] ?? null) instanceof Rhymix\Framework\Lang))
 		{
-			$GLOBALS['lang'] = Rhymix\Framework\Lang::getInstance(self::$_instance->lang_type ?: config('locale.default_lang') ?: 'ko');
+			$GLOBALS['lang'] = Rhymix\Framework\Lang::getInstance(self::$_instance->lang_type ?? (config('locale.default_lang') ?: 'ko'));
 			$GLOBALS['lang']->loadDirectory(RX_BASEDIR . 'common/lang', 'common');
 		}
 
@@ -930,7 +930,7 @@ class Context
 	{
 		if (!$GLOBALS['lang'] instanceof Rhymix\Framework\Lang)
 		{
-			$GLOBALS['lang'] = Rhymix\Framework\Lang::getInstance(self::$_instance->lang_type ?: config('locale.default_lang') ?: 'ko');
+			$GLOBALS['lang'] = Rhymix\Framework\Lang::getInstance(self::$_instance->lang_type ?? (config('locale.default_lang') ?: 'ko'));
 			$GLOBALS['lang']->loadDirectory(RX_BASEDIR . 'common/lang', 'common');
 		}
 
@@ -948,7 +948,7 @@ class Context
 	{
 		if (!$GLOBALS['lang'] instanceof Rhymix\Framework\Lang)
 		{
-			$GLOBALS['lang'] = Rhymix\Framework\Lang::getInstance(self::$_instance->lang_type ?: config('locale.default_lang') ?: 'ko');
+			$GLOBALS['lang'] = Rhymix\Framework\Lang::getInstance(self::$_instance->lang_type ?? (config('locale.default_lang') ?: 'ko'));
 			$GLOBALS['lang']->loadDirectory(RX_BASEDIR . 'common/lang', 'common');
 		}
 
