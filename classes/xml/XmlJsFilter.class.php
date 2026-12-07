@@ -152,7 +152,7 @@ class XmlJsFilter extends XeXmlParser
 		}
 
 		// If extend_filter exists, result returned by calling the method
-		$extend_filter_count = 0;
+		$extend_filter_list = [];
 		if($extend_filter)
 		{
 			// If extend_filter exists, it changes the name of cache not to use cache
@@ -269,9 +269,8 @@ class XmlJsFilter extends XeXmlParser
 		// Check extend_filter_item
 		$rule_types = array('homepage' => 'homepage', 'email_address' => 'email');
 
-		for($i = 0; $i < $extend_filter_count; $i++)
+		foreach ($extend_filter_list as $i => $filter_item)
 		{
-			$filter_item = $extend_filter_list[$i];
 			$target = trim($filter_item->name);
 
 			if(!$target)
@@ -299,7 +298,7 @@ class XmlJsFilter extends XeXmlParser
 			{
 				$target_list[] = $target;
 			}
-			if(!$target_type_list[$target])
+			if(empty($target_type_list[$target]))
 			{
 				$target_type_list[$target] = $type;
 			}
@@ -329,9 +328,8 @@ class XmlJsFilter extends XeXmlParser
 			}
 
 			// Check extend_filter_item
-			for($i = 0; $i < $extend_filter_count; $i++)
+			foreach ($extend_filter_list as $i => $filter_item)
 			{
-				$filter_item = $extend_filter_list[$i];
 				$target = $name = trim($filter_item->name);
 				if(!$name || !$target)
 				{

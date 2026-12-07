@@ -119,10 +119,10 @@ class Event implements EventDispatcherInterface, ListenerProviderInterface
 				return self::_toBaseObject($data);
 			}
 
+			$debug_info = self::$_last_listener_info;
+			$before_time = microtime(true);
 			try
 			{
-				$debug_info = self::$_last_listener_info;
-				$before_time = microtime(true);
 				$output = $handler($data);
 				$after_time = microtime(true);
 			}
@@ -252,6 +252,10 @@ class Event implements EventDispatcherInterface, ListenerProviderInterface
 			if (class_exists($class_name))
 			{
 				$oModule = $class_name::getInstance();
+			}
+			else
+			{
+				return null;
 			}
 		}
 

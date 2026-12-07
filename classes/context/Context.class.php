@@ -2011,11 +2011,15 @@ class Context
 
 		switch($ssl_mode)
 		{
-			case FOLLOW_REQUEST_SSL: $use_ssl = RX_SSL;
+			case ENFORCE_SSL:
+				$use_ssl = true;
 				break;
-			case ENFORCE_SSL: $use_ssl = TRUE;
+			case RELEASE_SSL:
+				$use_ssl = false;
 				break;
-			case RELEASE_SSL: $use_ssl = FALSE;
+			case FOLLOW_REQUEST_SSL:
+			default:
+				$use_ssl = RX_SSL;
 				break;
 		}
 

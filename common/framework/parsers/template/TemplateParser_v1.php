@@ -146,6 +146,10 @@ class TemplateParser_v1
 					$path = $module_path . '/ruleset/' . $m[1] . '.xml';
 					$autoPath = '';
 				}
+				else
+				{
+					$path = $autoPath = '';
+				}
 
 				$matches[2] = '<input type="hidden" name="ruleset" value="' . $m[1] . '" />' . $matches[2];
 				//assign to addJsFile method for js dynamic recache
@@ -702,6 +706,9 @@ class TemplateParser_v1
 									isset($attr['vars']) ? ($attr['vars'] ? self::_replaceVar($attr['vars']) : '[]') : '[]',
 								]);
 							}
+							break;
+						default:
+							$result = '';
 							break;
 					}
 

@@ -622,6 +622,7 @@ class TemplateParser_v2
 		// Generate the list of directives to match.
 		if (self::$_directives_regexp === null)
 		{
+			$directives = [];
 			foreach (self::$_directives as $directive => $def)
 			{
 				$directive = preg_replace(['#(?<=\w)once$#', '#(?<=\w)if$#'], ['[Oo]nce', '[Ii]f'], $directive);

@@ -78,6 +78,7 @@ class HTMLDisplayHandler
 		$document_srl = Context::get('document_srl');
 		$grant = Context::get('grant');
 		$permitted = isset($grant->access) ? $grant->access : false;
+		$oDocument = null;
 		if (isset($grant->view) && !$grant->view)
 		{
 			$permitted = false;
@@ -98,6 +99,10 @@ class HTMLDisplayHandler
 					{
 						$permitted = false;
 					}
+				}
+				else
+				{
+					$oDocument = null;
 				}
 			}
 		}
@@ -166,9 +171,9 @@ class HTMLDisplayHandler
 		{
 			Context::addOpenGraphData('og:locale', $locales[$lang_type]['locale']);
 		}
-		if ($page_type === 'article' && $permitted && $oDocument->getLangCode() !== $lang_type && isset($locales[$oDocument->getLangCode()]))
+		if ($page_type === 'article' && $permitted && $oDocument && $oDocument->getLangCode() !== $lang_type && isset($locales[$oDocument->getLangCode()]))
 		{
-			Context::addOpenGraphData('og:locale:alternate', $locales[$oDocument->getLangCode()]);
+			Context::addOpenGraphData('og:locale:alternate', $locales[$oDocument->getLangCode()]['locale']);
 		}
 
 		// Add image.
@@ -176,7 +181,7 @@ class HTMLDisplayHandler
 		{
 			// pass
 		}
-		elseif ($page_type === 'article' && $permitted && config('seo.og_extract_images'))
+		elseif ($page_type === 'article' && $permitted && $oDocument && config('seo.og_extract_images'))
 		{
 			if (($document_images = Rhymix\Framework\Cache::get("seo:document_images:$document_srl")) === null)
 			{
@@ -235,7 +240,7 @@ class HTMLDisplayHandler
 			Context::addOpenGraphData('og:image:height', $first_image['height']);
 			self::$_image_type = 'document';
 		}
-		elseif ($default_image = getAdminModel('admin')->getSiteDefaultImageUrl($site_module_info->domain_srl, $width, $height))
+		elseif ($default_image = Rhymix\Modules\Admin\Models\Icon::getDefaultImageUrl($site_module_info->domain_srl, $width, $height))
 		{
 			Context::addOpenGraphData('og:image', Rhymix\Framework\URL::getCurrentDomainURL($default_image));
 			if ($width && $height)
@@ -251,7 +256,7 @@ class HTMLDisplayHandler
 		}
 
 		// Add tags and hashtags for articles.
-		if ($page_type === 'article' && $permitted)
+		if ($page_type === 'article' && $permitted && $oDocument)
 		{
 			$tags = $oDocument->getTags();
 			foreach ($tags as $tag)
@@ -278,14 +283,14 @@ class HTMLDisplayHandler
 		}
 
 		// Add author name for articles.
-		if ($page_type === 'article' && $permitted && config('seo.og_use_nick_name'))
+		if ($page_type === 'article' && $permitted && $oDocument && config('seo.og_use_nick_name'))
 		{
 			Context::addMetaTag('author', $oDocument->getNickName());
 			Context::addOpenGraphData('og:article:author', $oDocument->getNickName());
 		}
 
 		// Add datetime for articles.
-		if ($page_type === 'article' && $permitted && config('seo.og_use_timestamps'))
+		if ($page_type === 'article' && $permitted && $oDocument && config('seo.og_use_timestamps'))
 		{
 			Context::addOpenGraphData('og:article:published_time', $oDocument->getRegdate('c'));
 			Context::addOpenGraphData('og:article:modified_time', $oDocument->getUpdate('c'));

@@ -19,6 +19,9 @@ class ConfigParser
 	 */
 	public static function convert(): array
 	{
+		// Initialize $db_info in case the old config is messed up.
+		$db_info = new \stdClass;
+
 		// Load DB info file.
 		if (file_exists(\RX_BASEDIR . Config::OLD_DB_CONFIG_PATH))
 		{

@@ -984,7 +984,7 @@ abstract class AbstractController extends BaseObject
 		}
 
 		// Check permission based on the current module and current user.
-		if (!isset($check_grant))
+		if (!isset($grant))
 		{
 			$grant = PermissionModel::get($this->module_info, $this->user, $this->xml_info);
 		}

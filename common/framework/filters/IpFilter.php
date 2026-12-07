@@ -27,6 +27,10 @@ class IpFilter
 			$ip = strtolower($ip);
 			$ip_type = 6;
 		}
+		else
+		{
+			$ip_type = 0;
+		}
 
 		// Determine the type of the range.
 		if ($ip_type === 6 && strpos($range, ':') !== false)

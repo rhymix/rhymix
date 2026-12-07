@@ -32,6 +32,7 @@ class XmlGenerator
 	 */
 	function _makexml($node)
 	{
+		$attrs = '';
 		$body = '';
 		foreach($node as $key => $value)
 		{

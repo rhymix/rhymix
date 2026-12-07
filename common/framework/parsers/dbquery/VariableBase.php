@@ -30,6 +30,8 @@ class VariableBase
 		}
 
 		// Initialze the return values.
+		$is_expression = false;
+		$value = null;
 		$where = '';
 		$params = array();
 
@@ -69,7 +71,6 @@ class VariableBase
 				if ($this instanceof ColumnWrite)
 				{
 					$value = $args[$this->var];
-					$is_expression = false;
 				}
 				else
 				{
@@ -80,7 +81,6 @@ class VariableBase
 			{
 				$this->filterValue($args[$this->var]);
 				$value = $args[$this->var];
-				$is_expression = false;
 			}
 		}
 		elseif ($this->default !== null)

@@ -145,6 +145,7 @@ class DBHelper extends \PDO
 		}
 		catch (\PDOException $e)
 		{
+			$result = false;
 			$db_class->setError(-1, $e->getMessage());
 		}
 		finally

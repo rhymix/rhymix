@@ -128,6 +128,7 @@ class Table
 		foreach ($this->constraints as $constraint)
 		{
 			$contype = strtoupper($constraint->type);
+			$condef = '';
 			if ($contype === 'FOREIGN KEY')
 			{
 				$condef = '  ' . $contype . ' (`' . $constraint->column . '`)';
@@ -140,7 +141,10 @@ class Table
 			{
 				$condef = '  ' . $contype . ' (' . $constraint->condition . ')';
 			}
-			$columns[] = $condef;
+			if ($condef !== '')
+			{
+				$columns[] = $condef;
+			}
 		}
 
 		// Finish the query.

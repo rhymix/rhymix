@@ -286,6 +286,7 @@ class Storage
 		else
 		{
 			$use_atomic_rename = false;
+			$original_filename = null;
 		}
 
 		if ($fp = @fopen($filename, $mode))
@@ -327,7 +328,7 @@ class Storage
 				if (!$rename_success)
 				{
 					@unlink($filename);
-					trigger_error('Cannot write file: ' . (isset($original_filename) ? $original_filename : $filename), \E_USER_WARNING);
+					trigger_error('Cannot write file: ' . $original_filename, \E_USER_WARNING);
 					return false;
 				}
 			}
@@ -422,6 +423,7 @@ class Storage
 		else
 		{
 			$use_atomic_rename = false;
+			$original_destination = null;
 		}
 
 		$copy_success = @copy($source, $destination);
@@ -457,7 +459,7 @@ class Storage
 				if (!$rename_success)
 				{
 					@unlink($destination);
-					trigger_error('Cannot copy ' . $source . ' to ' . (isset($original_destination) ? $original_destination : $destination), \E_USER_WARNING);
+					trigger_error('Cannot copy ' . $source . ' to ' . $original_destination, \E_USER_WARNING);
 					return false;
 				}
 			}
