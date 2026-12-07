@@ -32,7 +32,7 @@
 					<div class="content_basic<!--@if($document->thumbnailExists(240))--> left_img<!--@end-->">
 						<section class="item">
 							<span cond="$document->thumbnailExists(240)" class="content_image">
-								<img src="{$document->getThumbnail(240)}" width="80" height="80" alt="{str_replace(array('&amp;amp;','&amp;lt;','&amp;gt;','&amp;quot;','&amp;apos;'),array('&amp;','&lt;','&gt;','&quot;','&apos;'),$document->getTitle())}" />
+								<img src="{$document->getThumbnail(240)}" width="80" height="80" alt="{$document->getTitleText()}" />
 							</span>
 							<h1 class="left_img"|cond="$document->thumbnailExists(240)">{$document->getTitle()}</h1>
 							<p class="left_img"|cond="$document->thumbnailExists(240)">{$document->getSummary(200)}</p>

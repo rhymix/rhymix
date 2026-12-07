@@ -96,14 +96,13 @@ function completeDeletePage(ret_obj) {
 
 /* 위젯 재컴파일 */
 function doRemoveWidgetCache(module_srl) {
-	var params = new Array();
-	params["module_srl"] = module_srl;
-	exec_xml('page', 'procPageAdminRemoveWidgetCache', params, completeRemoveWidgetCache);
-}
-
-function completeRemoveWidgetCache(ret_obj) {
-	var message = ret_obj['message'];
-	location.reload();
+	Rhymix.ajax('page.procPageAdminRemoveWidgetCache', {
+		module_srl: module_srl
+	}).then(function() {
+		setTimeout(function() {
+			location.reload();
+		}, 100);
+	});
 }
 
 /* 일괄 설정 */

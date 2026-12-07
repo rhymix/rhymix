@@ -1719,7 +1719,9 @@ function doCallModuleAction(module, action, target_srl) {
 		if (data.message !== 'success') {
 			alert(data.message);
 		}
-		location.reload();
+		setTimeout(function() {
+			location.reload();
+		}, 100);
 	});
 }
 

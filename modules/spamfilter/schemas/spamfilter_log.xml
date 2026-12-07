@@ -1,5 +1,6 @@
 <table name="spamfilter_log">
-    <column name="spamfilter_log_srl" type="number" size="11" notnull="notnull" primary_key="primary_key" />
+    <column name="id" type="bigint" notnull="notnull" primary_key="primary_key" auto_increment="auto_increment" />
+	<column name="action_type" type="varchar" size="40" />
     <column name="ipaddress" type="varchar" size="60" notnull="notnull" index="idx_ipaddress" />
-    <column name="regdate" type="date" index="idx_regdate" />
+    <column name="regdate" type="date" notnull="notnull" index="idx_regdate" />
 </table>

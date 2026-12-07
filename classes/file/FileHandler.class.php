@@ -485,7 +485,7 @@ class FileHandler
 		}
 		if ($rotate > 0)
 		{
-			$dst_memory = $src_memory * 1.25;
+			$dst_memory = intval($dst_memory * 1.25);
 		}
 
 		$memoryLimit = ini_get('memory_limit');
@@ -562,8 +562,8 @@ class FileHandler
 		// sanitize params
 		$target_file = self::getRealPath($target_file);
 		$resize_width = intval($resize_width);
-		$resize_height_was_auto = $resize_height === 'auto';
-		$resize_height = $resize_height_was_auto ? 'auto' : intval($resize_height);
+		$is_auto_height = $resize_height === 'auto';
+		$resize_height = $is_auto_height ? 'auto' : intval($resize_height);
 		if(!$resize_width)
 		{
 			$resize_width = 100;
@@ -601,10 +601,10 @@ class FileHandler
 			$target_type = 'jpg';
 		}
 
-		// Automatically set resize_height if it is 'auto'
-		if ($resize_height === 'auto')
+		// Automatically calculate height if it is set to 'auto'
+		if ($is_auto_height)
 		{
-			$resize_height = round($resize_width / ($width / $height));
+			$resize_height = (int)round($resize_width / ($width / $height));
 		}
 
 		// Automatically set rotation if it is 'auto'
@@ -649,27 +649,28 @@ class FileHandler
 			return false;
 		}
 
-		// Rotate image
-		if ($rotate)
+		// If the source image needs rotation, switch width and height accordingly
+		if ($rotate == 90 || $rotate == 270)
 		{
-			$source = imagerotate($source, $rotate, 0);
-			$width = imagesx($source);
-			$height = imagesy($source);
-			if ($resize_height_was_auto)
+			if ($is_auto_height)
 			{
-				$resize_height = round($resize_width / ($width / $height));
+				$resize_height = $resize_width;
+				$resize_width = (int)round($resize_height / ($height / $width));
+			}
+			else
+			{
+				list($resize_width, $resize_height) = [$resize_height, $resize_width];
 			}
 		}
 
 		// If resize not needed, skip thumbnail generation
 		if ($width == $resize_width && $height == $resize_height)
 		{
-			$resize_needed = false;
 			$thumb = &$source;
 		}
 		else
 		{
-			$resize_needed = true;
+			// Create a temporary image for the result
 			$thumb = imagecreatetruecolor($resize_width, $resize_height);
 			if (!$thumb)
 			{
@@ -677,13 +678,11 @@ class FileHandler
 				{
 					imagedestroy($source);
 				}
-				else
-				{
-					unset($source);
-				}
+				unset($source);
 				return false;
 			}
 
+			// Set the background color
 			if ($target_type == 'png')
 			{
 				imagefill($thumb, 0, 0, imagecolorallocatealpha($thumb, 0, 0, 0, 127));
@@ -694,11 +693,7 @@ class FileHandler
 			{
 				imagefilledrectangle($thumb, 0, 0, $resize_width - 1, $resize_height - 1, imagecolorallocate($thumb, 255, 255, 255));
 			}
-		}
 
-		// Resize the original image and copy it to a temporary image
-		if ($resize_needed)
-		{
 			// Calculate the size ratio
 			$ratio_x = ($resize_width > 0 && $width > 0) ? $resize_width / $width : 1;
 			$ratio_y = ($resize_height > 0 && $height > 0) ? $resize_height / $height : 1;
@@ -738,12 +733,21 @@ class FileHandler
 			$dst_x = round(($resize_width - $dst_width) / 2);
 			$dst_y = round(($resize_height - $dst_height) / 2);
 
+			// Copy to the temporary image
 			imagecopyresampled($thumb, $source, $dst_x, $dst_y, 0, 0, $dst_width, $dst_height, $width, $height);
+
+			// Free memory for the source image
+			if (version_compare(PHP_VERSION, '8.0', '<'))
+			{
+				imagedestroy($source);
+			}
+			unset($source);
 		}
 
-		if (version_compare(PHP_VERSION, '8.0', '>='))
+		// Rotate the image
+		if ($rotate)
 		{
-			unset($source);
+			$thumb = imagerotate($thumb, $rotate, 0);
 		}
 
 		// create directory
@@ -780,10 +784,7 @@ class FileHandler
 			{
 				imagedestroy($thumb);
 			}
-			else
-			{
-				unset($thumb);
-			}
+			unset($thumb);
 			return false;
 		}
 
@@ -793,10 +794,7 @@ class FileHandler
 		{
 			imagedestroy($thumb);
 		}
-		else
-		{
-			unset($thumb);
-		}
+		unset($thumb);
 		return $output;
 	}
 

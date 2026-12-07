@@ -31,6 +31,7 @@ class Spamfilter extends ModuleObject
 		if(!$oDB->isColumnExists('spamfilter_denied_ip', 'latest_hit')) return true;
 		if(!$oDB->isColumnExists('spamfilter_denied_ip', 'except_member')) return true;
 		if(!$oDB->isColumnExists('spamfilter_denied_ip', 'description')) return true;
+		if(!$oDB->isColumnExists('spamfilter_log', 'id')) return true;
 
 		$config = ModuleModel::getModuleConfig('spamfilter') ?: new stdClass;
 		if (!isset($config->captcha))
@@ -91,6 +92,11 @@ class Spamfilter extends ModuleObject
 		if(!$oDB->isColumnExists('spamfilter_denied_ip', 'description'))
 		{
 			$oDB->addColumn('spamfilter_denied_ip', 'description', 'varchar', 191, null, false, 'except_member');
+		}
+		if(!$oDB->isColumnExists('spamfilter_log', 'id'))
+		{
+			$oDB->dropTable('spamfilter_log');
+			$oDB->createTableByXmlFile($this->module_path . 'schemas/spamfilter_log.xml');
 		}
 
 		$config = ModuleModel::getModuleConfig('spamfilter') ?: new stdClass;

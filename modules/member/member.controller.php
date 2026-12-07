@@ -2683,13 +2683,20 @@ class MemberController extends Member
 		{
 			// Check the last successful login from the same IP.
 			$check_after = time() - ($config->max_error_count_time ?? 300);
-			$output = executeQuery('member.getLastAuthLog', [
-				'action_type' => 'login',
-				'ipaddress' => \RX_CLIENT_IP,
-			]);
-			if ($output->toBool() && $output->data)
+			if (isset($member_info) && $member_info->last_login)
 			{
-				$check_after = max($check_after, ztime($output->data->regdate) + 1);
+				$check_after = max($check_after, ztime($member_info->last_login) + 1);
+			}
+			else
+			{
+				$output = executeQuery('member.getLastAuthLog', [
+					'action_type' => 'login',
+					'ipaddress' => \RX_CLIENT_IP,
+				]);
+				if ($output->toBool() && $output->data)
+				{
+					$check_after = max($check_after, ztime($output->data->regdate) + 1);
+				}
 			}
 
 			// Check the number of failed login attempts from the same IP since the last successful login.
@@ -3058,17 +3065,6 @@ class MemberController extends Member
 			}
 		}
 
-		// Check password strength
-		if($args->password && !$password_is_hashed)
-		{
-			if(!MemberModel::checkPasswordStrength($args->password, $config->password_strength))
-			{
-				$message = lang('about_password_strength');
-				return new BaseObject(-1, $message[$config->password_strength]);
-			}
-			$args->password = MemberModel::hashPassword($args->password);
-		}
-
 		// Check if ID is prohibited
 		if ((!$logged_info || $logged_info->is_admin !== 'Y') && MemberModel::isDeniedID($args->user_id))
 		{
@@ -3096,7 +3092,7 @@ class MemberController extends Member
 			}
 		}
 
-		// Check managed Email Host
+		// Check if email host is prohibited
 		if ((!$logged_info || $logged_info->is_admin !== 'Y') && MemberModel::isDeniedEmailHost($args->email_address))
 		{
 			$emailhost_check = $config->emailhost_check;
@@ -3109,6 +3105,12 @@ class MemberController extends Member
 			}
 			$message = sprintf($managed_email_host[$emailhost_check],implode(', ',$hosts),'id@'.implode(', id@',$hosts));
 			return new BaseObject(-1, $message);
+		}
+
+		// Check if email address is duplicate
+		if (MemberModel::getMemberSrlByEmailAddress($args->email_address))
+		{
+			return new BaseObject(-1, 'msg_exists_email_address');
 		}
 
 		// Format phone number
@@ -3141,12 +3143,6 @@ class MemberController extends Member
 			$args->phone_type = '';
 		}
 
-		// Check if email address is duplicate
-		if (MemberModel::getMemberSrlByEmailAddress($args->email_address))
-		{
-			return new BaseObject(-1, 'msg_exists_email_address');
-		}
-
 		// Check if phone number is duplicate
 		if ($config->phone_number_allow_duplicate !== 'Y' && $args->phone_number)
 		{
@@ -3158,6 +3154,17 @@ class MemberController extends Member
 					return new BaseObject(-1, 'msg_exists_phone_number');
 				}
 			}
+		}
+
+		// Check password strength
+		if($args->password && !$password_is_hashed)
+		{
+			if(!MemberModel::checkPasswordStrength($args->password, $config->password_strength))
+			{
+				$message = lang('about_password_strength');
+				return new BaseObject(-1, $message[$config->password_strength]);
+			}
+			$args->password = MemberModel::hashPassword($args->password);
 		}
 
 		// Set status
@@ -3393,28 +3400,6 @@ class MemberController extends Member
 			$args->phone_type = '';
 		}
 
-		// Check managed Email Host
-		if($logged_info->is_admin !== 'Y' && $logged_info->email_address !== $args->email_address && MemberModel::isDeniedEmailHost($args->email_address))
-		{
-			$emailhost_check = $config->emailhost_check;
-			$managed_email_host = lang('managed_email_host');
-			$email_hosts = MemberModel::getManagedEmailHosts();
-			$hosts = array_map(function($host) { return $host->email_host; }, $email_hosts);
-			$message = sprintf($managed_email_host[$emailhost_check], implode(', ', $hosts), 'id@' . implode(', id@', $hosts));
-			return new BaseObject(-1, $message);
-		}
-
-		// Prevent changes to user ID and confirmed email address for non-admins
-		$identifiers = $config->identifiers ?? [$config->identifier];
-		if (isset($config->enable_confirm) && $config->enable_confirm === 'Y' && $logged_info->is_admin !== 'Y')
-		{
-			$args->email_address = $orgMemberInfo->email_address;
-		}
-		if (in_array('user_id', $identifiers) && $logged_info->is_admin !== 'Y')
-		{
-			$args->user_id = $orgMemberInfo->user_id;
-		}
-
 		// Check if phone number is duplicate
 		if ($config->phone_number_allow_duplicate !== 'Y' && $args->phone_number)
 		{
@@ -3428,14 +3413,28 @@ class MemberController extends Member
 			}
 		}
 
-		// Check if ID is prohibited
-		if($logged_info->is_admin !== 'Y' && $args->user_id && MemberModel::isDeniedID($args->user_id))
+		// Prevent changes to user ID and confirmed email address for non-admins
+		$identifiers = $config->identifiers ?? [$config->identifier];
+		if (isset($config->enable_confirm) && $config->enable_confirm === 'Y' && $logged_info->is_admin !== 'Y')
 		{
-			return new BaseObject(-1, 'denied_user_id');
+			$args->email_address = $orgMemberInfo->email_address;
+		}
+		if (in_array('user_id', $identifiers) && $logged_info->is_admin !== 'Y')
+		{
+			$args->user_id = $orgMemberInfo->user_id;
+		}
+
+		// Check if ID is prohibited
+		if ($logged_info->is_admin !== 'Y' && $args->user_id && $args->user_id !== $orgMemberInfo->user_id)
+		{
+			if (MemberModel::isDeniedID($args->user_id))
+			{
+				return new BaseObject(-1, 'denied_user_id');
+			}
 		}
 
 		// Check if ID is duplicate
-		if($args->user_id)
+		if (!empty($args->user_id))
 		{
 			$test_member_srl = MemberModel::getMemberSrlByUserID($args->user_id);
 			if($test_member_srl && $args->member_srl != $test_member_srl)
@@ -3445,29 +3444,46 @@ class MemberController extends Member
 		}
 
 		// Check if nickname is prohibited
-		if($logged_info->is_admin !== 'Y' && $args->nick_name && MemberModel::isDeniedNickName($args->nick_name))
+		if ($logged_info->is_admin !== 'Y' && $args->nick_name && $args->nick_name !== $orgMemberInfo->nick_name)
 		{
-			return new BaseObject(-1, 'denied_nick_name');
+			if (MemberModel::isDeniedNickName($args->nick_name))
+			{
+				return new BaseObject(-1, 'denied_nick_name');
+			}
 		}
 
 		// Check if nickname is duplicate
-		if($config->allow_duplicate_nickname !== 'Y')
+		if ($config->allow_duplicate_nickname !== 'Y')
 		{
-			$member_srl = MemberModel::getMemberSrlByNickName($args->nick_name);
-			if($member_srl && $args->member_srl != $member_srl)
+			$test_member_srl = MemberModel::getMemberSrlByNickName($args->nick_name);
+			if($test_member_srl && $args->member_srl != $test_member_srl)
 			{
 				return new BaseObject(-1, 'msg_exists_nick_name');
 			}
 		}
 
-		list($args->email_id, $args->email_host) = explode('@', $args->email_address);
+		// Check if email host is prohibited
+		if ($logged_info->is_admin !== 'Y' && $args->email_address && $args->email_address !== $orgMemberInfo->email_address)
+		{
+			if (MemberModel::isDeniedEmailHost($args->email_address))
+			{
+				$emailhost_check = $config->emailhost_check;
+				$managed_email_host = lang('managed_email_host');
+				$email_hosts = MemberModel::getManagedEmailHosts();
+				$hosts = array_map(function($host) { return $host->email_host; }, $email_hosts);
+				$message = sprintf($managed_email_host[$emailhost_check], implode(', ', $hosts), 'id@' . implode(', id@', $hosts));
+				return new BaseObject(-1, $message);
+			}
+		}
 
 		// Check if email address is duplicate
 		$test_member_srl = MemberModel::getMemberSrlByEmailAddress($args->email_address);
-		if($test_member_srl && $args->member_srl != $test_member_srl)
+		if ($test_member_srl && $args->member_srl != $test_member_srl)
 		{
 			return new BaseObject(-1, 'msg_exists_email_address');
 		}
+
+		list($args->email_id, $args->email_host) = explode('@', $args->email_address);
 
 		// Check password strength
 		if($args->password)
