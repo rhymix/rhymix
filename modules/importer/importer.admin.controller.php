@@ -271,19 +271,6 @@ class importerAdminController extends importer
 
 		switch($type)
 		{
-			case 'ttxml' :
-				if(!$target_module) throw new Rhymix\Framework\Exceptions\InvalidRequest;
-
-				$oModuleModel = getModel('module');
-				$columnList = array('module_srl', 'module');
-				$target_module_info = $oModuleModel->getModuleInfoByModuleSrl($target_module, $columnList);
-
-				$ttimporter = FileHandler::exists(RX_BASEDIR . 'modules/importer/ttimport.class.php');
-				if($ttimporter) require_once($ttimporter);
-
-				$oTT = new ttimport();
-				$cur = $oTT->importModule($key, $cur, $index_file, $this->unit_count, $target_module, $guestbook_target_module, $user_id, $target_module_info->module);
-				break;
 			case 'message' :
 				$cur = $this->importMessage($key, $cur, $index_file);
 				break;
@@ -295,6 +282,8 @@ class importerAdminController extends importer
 				if(!$target_module) throw new Rhymix\Framework\Exceptions\InvalidRequest;
 				$cur = $this->importModule($key, $cur, $index_file, $target_module);
 				break;
+			default:
+				throw new Rhymix\Framework\Exceptions\NotSupported;
 		}
 		// Notify that all data completely extracted
 		$this->add('type',$type);

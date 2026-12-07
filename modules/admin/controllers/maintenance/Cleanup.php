@@ -434,6 +434,7 @@ class Cleanup extends Base
 		'modules/file/ruleset/imageResize.xml' => 'deleted',
 		'modules/file/tpl/adminConfig.html' => 'deleted',
 		'modules/importer/tpl/js/importer_admin.min.js' => 'deleted',
+		'modules/importer/ttimport.class.php' => 'deleted',
 		'modules/install/ruleset/config.xml' => 'deleted:xe',
 		'modules/install/ruleset/cubrid.xml' => 'deleted:xe',
 		'modules/install/ruleset/firebird.xml' => 'deleted:xe',
