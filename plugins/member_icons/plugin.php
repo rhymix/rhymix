@@ -125,7 +125,7 @@ class Plugin extends AbstractPlugin
 			if ($group_mark && isset($group_mark->src))
 			{
 				$icons[] = vsprintf('<img src="%s" alt="%s" style="border:0;max-height:16px;vertical-align:middle;margin-right:3px;" />', [
-					$group_mark->src, escape($group_mark->title, false), escape($group_mark->description ?: $group_mark->title, false),
+					$group_mark->src, escape($group_mark->title, false),
 				]);
 			}
 		}
