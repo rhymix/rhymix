@@ -175,10 +175,6 @@ class ModuleConfig
 		}
 
 		// Update the site design info file.
-		if (!isset($designInfo))
-		{
-			$designInfo = new \stdClass;
-		}
 		if (!isset($designInfo->module))
 		{
 			$designInfo->module = new \stdClass;

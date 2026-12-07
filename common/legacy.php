@@ -1262,7 +1262,7 @@ function reload($isOpener = FALSE): void
  */
 function handleError($errno, $errstr, $file, $line, $context): void
 {
-	Rhymix\Framework\Debug::addError($errno, $errstr, $file, $line, $context);
+	Rhymix\Framework\Debug::addError($errno, $errstr, $file, $line);
 }
 
 /**

@@ -195,7 +195,7 @@ class AdminMenu
 				}
 
 				$args->menu_item_srl = getNextSequence();
-				$args->parent_srl = $gnbDBList["'" . $key . "'"];
+				$args->parent_srl = $gnbDBList["'" . $key . "'"] ?? null;
 				$args->name = '{$lang->menu_gnb_sub[\'' . $menu_name . '\']}';
 				$args->url = getUrl('', 'module', 'admin', 'act', $moduleActionInfo[$module_name]->menu->{$menu_name}->index);
 				$args->listorder = -1 * $args->menu_item_srl;

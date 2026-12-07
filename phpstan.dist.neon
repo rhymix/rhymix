@@ -1,5 +1,5 @@
 parameters:
-	level: 0
+	level: 1
 	bootstrapFiles:
 		- common/autoload.php
 	paths:
@@ -37,3 +37,5 @@ parameters:
 		treatPhpDocTypesAsCertain: false
 	ignoreErrors:
 		- identifier: class.nameCase
+		- identifier: constructor.unusedParameter
+		- identifier: nullCoalesce.variable

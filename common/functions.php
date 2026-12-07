@@ -266,9 +266,11 @@ function escape_dqstr(string $str): string
  */
 function explode_with_escape(string $delimiter, string $str, int $limit = 0, string $escape_char = '\\'): array
 {
-	if ($limit < 1) $limit = 0;
+	$limit = max(0, $limit);
 	$str = (string)$str;
 	$result = array();
+
+	// @phpstan-ignore regexp.pattern
 	$split = preg_split('/(?<!' . preg_quote($escape_char, '/') . ')' . preg_quote($delimiter, '/') . '/', $str, $limit);
 	foreach ($split as $piece)
 	{

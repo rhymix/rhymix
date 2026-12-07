@@ -94,6 +94,8 @@ class Base extends \ModuleObject
 			return;
 		}
 
+		$menu = new \stdClass;
+		$menu->list = [];
 		$lang->menu_gnb_sub = AdminMenuModel::getAdminMenuLang();
 		$result = AdminMenuModel::checkAdminMenu();
 		include $result->php_file;
