@@ -387,6 +387,7 @@ class Cleanup extends Base
 		'modules/autoinstall/tpl/config.html' => 'deleted:xe',
 		'modules/autoinstall/tpl/install.html' => 'deleted:xe',
 		'modules/autoinstall/tpl/list.html' => 'deleted:xe',
+		'modules/autoinstall/tpl/package_detail.html' => 'deleted',
 		'modules/autoinstall/tpl/uninstall.html' => 'deleted:xe',
 		'modules/board/board.wap.php' => 'deleted:xe',
 		'modules/counter/queries/deleteSiteCounter.xml' => 'deleted:xe',

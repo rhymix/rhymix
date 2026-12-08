@@ -84,3 +84,7 @@ $lang->msg_autoinstall_install_failed = '설치에 실패했습니다.';
 $lang->msg_autoinstall_uninstall_failed = '삭제에 실패했습니다.';
 $lang->msg_autoinstall_already_ignored = '이 패키지의 최신 업데이트를 이미 무시하고 있습니다.';
 $lang->msg_autoinstall_success_ignored = '이 패키지의 %s 버전 업데이트를 무시하도록 설정되었습니다.';
+$lang->msg_autoinstall_configure_module = '모듈 설정';
+$lang->msg_autoinstall_configure_addon = '애드온 설정';
+$lang->msg_autoinstall_configure_plugin = '플러그인 설정';
+$lang->msg_autoinstall_configure_theme = '테마 설정';

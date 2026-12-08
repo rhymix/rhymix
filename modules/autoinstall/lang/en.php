@@ -84,3 +84,7 @@ $lang->msg_autoinstall_install_failed = 'Installation failed.';
 $lang->msg_autoinstall_uninstall_failed = 'Uninstallation failed.';
 $lang->msg_autoinstall_already_ignored = 'You are already ignoring the latest update for this package.';
 $lang->msg_autoinstall_success_ignored = 'You are now ignoring the %s update for this package.';
+$lang->msg_autoinstall_configure_module = 'Configure module';
+$lang->msg_autoinstall_configure_addon = 'Configure addon';
+$lang->msg_autoinstall_configure_plugin = 'Configure plugin';
+$lang->msg_autoinstall_configure_theme = 'Configure theme';
