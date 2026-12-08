@@ -323,6 +323,7 @@ class HTMLFilter
 			'height' => 'Length',
 			'poster' => 'URI',
 			'preload' => 'Enum#auto,metadata,none',
+			'loading' => 'Enum#eager,lazy',
 			'controls' => 'Bool',
 			'muted' => 'Bool',
 			'autoplay' => 'Bool',
@@ -346,6 +347,8 @@ class HTMLFilter
 		$def->addAttribute('details', 'open', 'Bool');
 		$def->addAttribute('i', 'aria-hidden', 'Text');
 		$def->addAttribute('img', 'srcset', 'Text');
+		$def->addAttribute('img', 'loading', 'Enum#eager,lazy');
+		$def->addAttribute('img', 'fetchpriority', 'Enum#high,low,auto');
 		$def->addAttribute('iframe', 'allow', 'Text');
 		$def->addAttribute('iframe', 'allowfullscreen', 'Bool');
 		$def->addAttribute('iframe', 'loading', 'Enum#eager,lazy');
