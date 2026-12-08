@@ -323,6 +323,7 @@ class HTMLFilter
 			'height' => 'Length',
 			'poster' => 'URI',
 			'preload' => 'Enum#auto,metadata,none',
+			'loading' => 'Enum#eager,lazy',
 			'controls' => 'Bool',
 			'muted' => 'Bool',
 			'autoplay' => 'Bool',
@@ -346,6 +347,8 @@ class HTMLFilter
 		$def->addAttribute('details', 'open', 'Bool');
 		$def->addAttribute('i', 'aria-hidden', 'Text');
 		$def->addAttribute('img', 'srcset', 'Text');
+		$def->addAttribute('img', 'loading', 'Enum#eager,lazy');
+		$def->addAttribute('img', 'fetchpriority', 'Enum#high,low,auto');
 		$def->addAttribute('iframe', 'allow', 'Text');
 		$def->addAttribute('iframe', 'allowfullscreen', 'Bool');
 		$def->addAttribute('iframe', 'loading', 'Enum#eager,lazy');
@@ -535,14 +538,14 @@ class HTMLFilter
 	protected static function _preprocess(string $content, \HTMLPurifier $purifier, $allow_editor_components, &$extra_attrs): string
 	{
 		// Remove any pre-existing custom properties from the input.
-		$content = preg_replace('!\s+(?:rx_editcomp_sequence|rx_data_sequence|rx_encoded_properties|rx_encoded_datas)=(&quot;|")[^"&]*\1!i', '', $content);
+		$content = preg_replace('!\s+(?:rx_editcomp_sequence|rx_data_sequence|rx_encoded_properties|rx_encoded_datas)\s*=\s*\S+!i', '', $content);
 
 		// Encode editor component properties so that they are not removed by HTMLPurifier.
 		if ($allow_editor_components)
 		{
 			if (is_array($allow_editor_components))
 			{
-				$content = preg_replace_callback('!\s+editor_component="([^"]+)"!i', function($match) use($allow_editor_components) {
+				$content = preg_replace_callback('!\s(?:editor_component="([^"]+)")!i', function($match) use($allow_editor_components) {
 					return in_array($match[1], $allow_editor_components) ? $match[0] : '';
 				}, $content);
 			}
@@ -637,14 +640,14 @@ class HTMLFilter
 		}
 		else
 		{
-			$content = preg_replace('!(<(?:div|img)[^>]*)\s(editor_component="(?:[^"]+)")!i', '$1', $content);
+			$content = preg_replace('!(<(?:div|img)[^>]*)\s(?:editor_component="(?:[^"]+)")!i', '$1', $content);
 		}
 
 		// Restore data-* attributes.
 		$content = self::_decodeDataAttributes($content, $extra_attrs);
 
 		// Remove any remaining editor component and data-* artifacts.
-		$content = preg_replace('!\s+(?:rx_editcomp_sequence|rx_data_sequence|rx_encoded_properties|rx_encoded_datas)=(&quot;|")[^"&]*\1!i', '', $content);
+		$content = preg_replace('!\s+(?:rx_editcomp_sequence|rx_data_sequence|rx_encoded_properties|rx_encoded_datas)\s*=\s*\S+!i', '', $content);
 
 		// Always remove widget attributes (no configuration)
 		$content = preg_replace_callback('!<(?:div|img)\b[^>]*>!i', function($match) {
@@ -663,7 +666,7 @@ class HTMLFilter
 	 */
 	protected static function _encodeEditorComponents(string $content, array &$extra_attrs): string
 	{
-		$content = preg_replace_callback('!<(div|img)(?:[^>]*)(?:editor_component="([^"]+)")(?:[^>]*)>!i', function($match) use(&$extra_attrs) {
+		$content = preg_replace_callback('!<(div|img)(?:[^>]*)\s(?:editor_component="([^"]+)")(?:[^>]*)>!i', function($match) use(&$extra_attrs) {
 			$tag = strtolower($match[1]);
 			$component = $match[2];
 			$allowed_attrs = \EditorModel::getComponentAttributeList($component);
@@ -705,9 +708,13 @@ class HTMLFilter
 
 			if (count($attrs))
 			{
-				$extracted_sequence = count($extra_attrs);
-				$extra_attrs[$extracted_sequence] = $attrs;
-				return substr($html, 0, 4) . ' rx_editcomp_sequence="' . $extracted_sequence . '"' . substr($html, 4);
+				$sequence = random_int(100000000, 2100000000);
+				while (isset($extra_attrs[$sequence]))
+				{
+					$sequence = random_int(100000000, 2100000000);
+				}
+				$extra_attrs[$sequence] = $attrs;
+				return substr($html, 0, 4) . ' rx_editcomp_sequence="' . $sequence . '"' . substr($html, 4);
 			}
 			else
 			{
@@ -772,9 +779,13 @@ class HTMLFilter
 			}, $match[0]);
 			if (count($attrs))
 			{
-				$extracted_sequence = count($extra_attrs);
-				$extra_attrs[$extracted_sequence] = $attrs;
-				return rtrim($html, ' />') . ' rx_data_sequence="' . $extracted_sequence . '"' . (preg_match('!/>$!', $html) ? ' />' : '>');
+				$sequence = random_int(100000000, 2100000000);
+				while (isset($extra_attrs[$sequence]))
+				{
+					$sequence = random_int(100000000, 2100000000);
+				}
+				$extra_attrs[$sequence] = $attrs;
+				return rtrim($html, ' />') . ' rx_data_sequence="' . $sequence . '"' . (preg_match('!/>$!', $html) ? ' />' : '>');
 			}
 			else
 			{

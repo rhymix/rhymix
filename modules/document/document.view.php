@@ -58,7 +58,8 @@ class DocumentView extends Document
 		$content = (string)Context::get('content');
 		if (Context::get('logged_info')->is_admin !== 'Y')
 		{
-			$content = Rhymix\Framework\Filters\HTMLFilter::clean($content);
+			$allow_editor_components = array_keys(get_object_vars(EditorModel::getComponentList()));
+			$content = Rhymix\Framework\Filters\HTMLFilter::clean($content, false, $allow_editor_components);
 		}
 
 		// Editor converter

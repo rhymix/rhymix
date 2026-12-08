@@ -1949,9 +1949,9 @@ class MenuAdminController extends Menu
 			$name_str = sprintf('$_names = array(%s); print $_names[$lang_type];', $name_arr_str);
 
 			$url = escape($node->url);
-			$icon = Rhymix\Framework\Filters\HTMLFilter::clean($node->icon ?? '', true);
-			$class = Rhymix\Framework\Filters\HTMLFilter::clean($node->class ?? '', true);
-			$desc = Rhymix\Framework\Filters\HTMLFilter::clean($node->desc ?? '', true);
+			$icon = Rhymix\Framework\Filters\HTMLFilter::clean($node->icon ?? '', true, false);
+			$class = Rhymix\Framework\Filters\HTMLFilter::clean($node->class ?? '', true, false);
+			$desc = Rhymix\Framework\Filters\HTMLFilter::clean($node->desc ?? '', true, false);
 			$desc = preg_replace('/(\$user_lang)-&gt;(userLang[0-9]+)/', '$1->$2', $desc);
 			if(preg_match('!^([a-z][a-z0-9_-]+)(/[a-z][a-z0-9_-]+)*$!i', $node->url))
 			{
@@ -2075,7 +2075,7 @@ class MenuAdminController extends Menu
 				}
 				else
 				{
-					$name_arr_str .= sprintf('"%s"=>%s,', $key, var_export(Rhymix\Framework\Filters\HTMLFilter::clean($val, true), true));
+					$name_arr_str .= sprintf('"%s"=>%s,', $key, var_export(Rhymix\Framework\Filters\HTMLFilter::clean($val, true, false), true));
 				}
 			}
 			$name_str = sprintf('$_menu_names[%d] = array(%s); %s', $node->menu_item_srl, $name_arr_str, $child_output['name']);
@@ -2097,9 +2097,9 @@ class MenuAdminController extends Menu
 			// List variables
 			$href = escape($node->href ?? '', false);
 			$url = escape($node->url ?? '', false);
-			$icon = Rhymix\Framework\Filters\HTMLFilter::clean($node->icon ?? '', true);
-			$class = Rhymix\Framework\Filters\HTMLFilter::clean($node->class ?? '', true);
-			$desc = Rhymix\Framework\Filters\HTMLFilter::clean($node->desc ?? '', true);
+			$icon = Rhymix\Framework\Filters\HTMLFilter::clean($node->icon ?? '', true, false);
+			$class = Rhymix\Framework\Filters\HTMLFilter::clean($node->class ?? '', true, false);
+			$desc = Rhymix\Framework\Filters\HTMLFilter::clean($node->desc ?? '', true, false);
 			$desc = preg_replace('/(\$user_lang)-&gt;(userLang[0-9]+)/', '$1->$2', $desc);
 			if(preg_match('!^([a-z][a-z0-9_-]+)(/[a-z][a-z0-9_-]+)*$!i', $node->url))
 			{
