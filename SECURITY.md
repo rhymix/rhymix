@@ -22,6 +22,27 @@ KISA will review the information and pass it along to us without identifying you
 We do not consider it a vulnerability if the superuser (is_admin=Y) account
 can insert scripts or delete information. That's what the superuser account is for!
 
+Normally, whoever owns the superuser account is also assumed to have the privilege
+to upload files, including arbitrary PHP scripts, to the web server.
+
 It will, however, be considered a serious vulnerability if someone else can
 trick a superuser to perform such actions inadvertently,
 for example through a CSRF attack.
+
+### Note on Deliberate Change of Configuration
+
+We do not consider it a vulnerability if the superuser (is_admin=Y) can change the website configuration
+in a way that can be reasonably expected to reduce security.
+
+For example, allowing thumbnail generation from external resources may open the door to SSRF,
+and selecting a lower version of jQuery may increase exposure to XSS attacks.
+The superuser can turn off HttpOnly and SameSite attributes for the session cookie,
+and assign arbitrary server-side paths to external pages.
+
+None of the above are considered vulnerabilities.
+Such capabilities are made available for specific use cases,
+and the superuser takes full responsibility for deciding whether their use case justifies the risk.
+The goal of Rhymix is to empower website owners, not babysit them.
+
+It will, however, be considered a vulnerability if someone else can trick the superuser
+into changing the website configuration, for example through a CSRF attack.
