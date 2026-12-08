@@ -191,24 +191,25 @@ class PollController extends Poll
 		$args->poll_srl = $poll_srl;
 
 		// Get the information related to the survey
-		$columnList = array('poll_type', 'stop_date');
+		$columnList = array('poll_type', 'stop_date', 'upload_target_srl');
 		$output = executeQuery('poll.getPoll', $args, $columnList);
-		if(!$output->data)
+		if (!$output->data)
 		{
-			throw new Rhymix\Framework\Exception('poll_no_poll_or_deleted_poll');
+			throw new Rhymix\Framework\Exceptions\TargetNotFound('poll_no_poll_or_deleted_poll');
 		}
-		if($output->data->stop_date < date('Ymd'))
+		if (!PollModel::isPollAccessible($output->data->upload_target_srl))
 		{
-			throw new Rhymix\Framework\Exception('msg_cannot_add_item');
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
-
-		$type = $output->data->poll_type;
-		if(!$this->isAbletoAddItem($type))
+		if ($output->data->stop_date < date('Ymd'))
 		{
 			throw new Rhymix\Framework\Exception('msg_cannot_add_item');
 		}
-
-		if(!$this->user->isAdmin())
+		if (!$this->isAbletoAddItem($output->data->poll_type))
+		{
+			throw new Rhymix\Framework\Exception('msg_cannot_add_item');
+		}
+		if (!$this->user->isAdmin())
 		{
 			$poll_item_title = escape($poll_item_title, false);
 		}
@@ -252,24 +253,32 @@ class PollController extends Poll
 		$args->poll_item_srl = $poll_item_srl;
 
 		// Get the information related to the survey
+		$columnList = array('member_srl', 'upload_target_srl', 'poll_type', 'stop_date');
+		$output = executeQuery('poll.getPoll', $args, $columnList);
+		if (!$output->data)
+		{
+			throw new Rhymix\Framework\Exceptions\TargetNotFound('poll_no_poll_or_deleted_poll');
+		}
+		if (!PollModel::isPollAccessible($output->data->upload_target_srl))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
+		if ($output->data->stop_date < date('Ymd'))
+		{
+			throw new Rhymix\Framework\Exception('msg_cannot_delete_item');
+		}
+		if (!$this->isAbletoAddItem($output->data->poll_type))
+		{
+			throw new Rhymix\Framework\Exception('msg_cannot_delete_item');
+		}
+		$poll = $output->data;
+
+		// Get the information related to the survey
 		$columnList = array('add_user_srl', 'poll_count', 'stop_date');
 		$output = executeQuery('poll.getPollItem', $args, $columnList);
 		$add_user_srl = $output->data->add_user_srl;
 		$poll_count = $output->data->poll_count;
-
-		// Get the information related to the survey
-		$columnList = array('member_srl');
-		$output = executeQuery('poll.getPoll', $args, $columnList);
-		if(!$output->data)
-		{
-			throw new Rhymix\Framework\Exception('poll_no_poll_or_deleted_poll');
-		}
-		if($output->data->stop_date < date('Ymd'))
-		{
-			throw new Rhymix\Framework\Exception('msg_cannot_delete_item');
-		}
-
-		$poll_member_srl = $output->data->member_srl;
+		$poll_member_srl = $poll->member_srl;
 		if($add_user_srl != $this->user->member_srl && $poll_member_srl != $this->user->member_srl)
 		{
 			throw new Rhymix\Framework\Exception('msg_cannot_delete_item');
@@ -305,28 +314,34 @@ class PollController extends Poll
 
 		$args = new stdClass();
 		$args->poll_srl = $poll_srl;
+
 		// Get the information related to the survey
-		$columnList = array('poll_count', 'stop_date','poll_type');
+		$columnList = ['poll_count', 'poll_type', 'upload_target_srl', 'stop_date'];
 		$output = executeQuery('poll.getPoll', $args, $columnList);
 		if (!$output->data)
 		{
-			throw new Rhymix\Framework\Exception('poll_no_poll_or_deleted_poll');
+			throw new Rhymix\Framework\Exceptions\TargetNotFound('poll_no_poll_or_deleted_poll');
 		}
-
+		if (!PollModel::isPollAccessible($output->data->upload_target_srl))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted();
+		}
 		if ($output->data->stop_date < date('Ymd'))
 		{
 			throw new Rhymix\Framework\Exception('msg_cannot_vote');
 		}
 
-		$columnList = array('checkcount');
-		$output = executeQuery('poll.getPollTitle', $args, $columnList);
-		if(!$output->data)
+		$output = executeQuery('poll.getPollTitle', $args, ['checkcount']);
+		if (!$output->data)
 		{
 			throw new Rhymix\Framework\Exception('poll_no_poll_or_deleted_poll');
 		}
 
 		$oPollModel = getModel('poll');
-		if($oPollModel->isPolled($poll_srl)) throw new Rhymix\Framework\Exception('msg_already_poll');
+		if ($oPollModel->isPolled($poll_srl))
+		{
+			throw new Rhymix\Framework\Exception('msg_already_poll');
+		}
 
 		$item_srls = [];
 		$poll_srl_indexes = Context::get('poll_srl_indexes');
@@ -398,6 +413,16 @@ class PollController extends Poll
 	function procPollViewResult()
 	{
 		$poll_srl = Context::get('poll_srl');
+		$columnList = ['upload_target_srl'];
+		$output = executeQuery('poll.getPoll', ['poll_srl' => $poll_srl], $columnList);
+		if (!$output->data)
+		{
+			throw new Rhymix\Framework\Exceptions\TargetNotFound('poll_no_poll_or_deleted_poll');
+		}
+		if (!PollModel::isPollAccessible($output->data->upload_target_srl))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted();
+		}
 
 		$skin = Context::get('skin') ?: 'default';
 		if (!preg_match('/^[a-zA-Z0-9_-]+$/', $skin))
@@ -421,9 +446,13 @@ class PollController extends Poll
 	 */
 	function procPollGetList()
 	{
-		if(!Context::get('is_logged')) throw new Rhymix\Framework\Exceptions\NotPermitted;
+		if (!$this->user->isMember())
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
+
 		$pollSrls = Context::get('poll_srls');
-		if($pollSrls) $pollSrlList = explode(',', $pollSrls);
+		$pollSrlList = $pollSrls ? explode(',', $pollSrls) : [];
 
 		global $lang;
 		if(count($pollSrlList) > 0)

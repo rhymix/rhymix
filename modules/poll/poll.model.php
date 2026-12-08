@@ -26,10 +26,17 @@ class PollModel extends Poll
 		if(!$args->poll_srl || $args->poll_srl === 0) return $this->setError("poll_no_poll_srl");
 
 		// Get the information related to the survey
-		$columnList = array('poll_count', 'stop_date','poll_type','member_srl');
+		$columnList = array('poll_count', 'stop_date', 'poll_type', 'member_srl', 'upload_target_srl');
 		$output = executeQuery('poll.getPoll', $args, $columnList);
 		$poll_member_srl = $output->data->member_srl;
-		if(!$output->data) return $this->setError("poll_no_poll_or_deleted_poll");
+		if (!$output->data)
+		{
+			return $this->setError("poll_no_poll_or_deleted_poll");
+		}
+		if (!self::isPollAccessible($output->data->upload_target_srl))
+		{
+			return $this->setError("msg_not_permitted");
+		}
 
 		$poll = new stdClass;
 
@@ -94,7 +101,7 @@ class PollModel extends Poll
 	{
 		$args = new stdClass;
 		$poll_srl = Context::get('poll_srl');
-		$poll_item = Context::get('poll_item');
+		$poll_item = intval(Context::get('poll_item'));
 
 		if(!$poll_srl || $poll_srl=='') return $this->setError("poll_no_poll_srl");
 
@@ -102,11 +109,18 @@ class PollModel extends Poll
 		$args->poll_item_srl = $poll_item;
 
 		// Get the information related to the survey
-		$columnList = array('poll_type');
+		$columnList = array('poll_type', 'upload_target_srl');
 		$output = executeQuery('poll.getPoll', $args, $columnList);
-		if(!$output->data) return $this->setError("poll_no_poll_or_deleted_poll");
-		$type = $output->data->poll_type;
+		if (!$output->data)
+		{
+			return $this->setError("poll_no_poll_or_deleted_poll");
+		}
+		if (!self::isPollAccessible($output->data->upload_target_srl))
+		{
+			return $this->setError("msg_not_permitted");
+		}
 
+		$type = $output->data->poll_type;
 		$poll = new stdClass();
 
 		if($this->checkMemberInfo($type))
@@ -204,6 +218,30 @@ class PollModel extends Poll
 		$output = executeQuery('poll.getPollLog', $args);
 		if($output->data->count) return true;
 		return false;
+	}
+
+	/**
+	 * Check if poll is accessible
+	 *
+	 * @param int $upload_target_srl
+	 * @return bool
+	 */
+	public static function isPollAccessible($upload_target_srl)
+	{
+		if ($upload_target_srl)
+		{
+			$oTarget = DocumentModel::getDocument($upload_target_srl);
+			if ($oTarget->isExists())
+			{
+				return $oTarget->isAccessible(true);
+			}
+			$oTarget = CommentModel::getComment($upload_target_srl);
+			if ($oTarget->isExists())
+			{
+				return $oTarget->isAccessible(true);
+			}
+		}
+		return true;
 	}
 
 	/**
