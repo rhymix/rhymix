@@ -16,6 +16,7 @@ class File extends ModuleObject
 		// Generate a directory for the file module
 		FileHandler::makeDir('./files/attach/images');
 		FileHandler::makeDir('./files/attach/binaries');
+		FileHandler::makeDir('./files/attach/chunks');
 	}
 
 	/**
@@ -84,6 +85,20 @@ class File extends ModuleObject
 			return true;
 		}
 		if ($oDB->isIndexExists('files', 'idx_list_order'))
+		{
+			return true;
+		}
+
+		// Check guard files
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/binaries/.htaccess'))
+		{
+			return true;
+		}
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/images/.htaccess'))
+		{
+			return true;
+		}
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/chunks/.htaccess'))
 		{
 			return true;
 		}
@@ -162,6 +177,34 @@ class File extends ModuleObject
 		if ($oDB->isIndexExists('files', 'idx_list_order'))
 		{
 			$oDB->dropIndex('files', 'idx_list_order');
+		}
+
+		// Check guard files
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/binaries/.htaccess'))
+		{
+			Rhymix\Framework\Storage::write(\RX_BASEDIR . 'files/attach/binaries/.htaccess', implode("\n", [
+				'<IfModule mod_headers.c>',
+				'  Header always set Content-Type "application/octet-stream"',
+				'  Header always set Content-Disposition "attachment"',
+				'  Header always set X-Content-Type-Options "nosniff"',
+				'</IfModule>'
+			]) . "\n");
+		}
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/images/.htaccess'))
+		{
+			Rhymix\Framework\Storage::write(\RX_BASEDIR . 'files/attach/images/.htaccess', implode("\n", [
+				'<IfModule mod_headers.c>',
+				'  Header always set X-Content-Type-Options "nosniff"',
+				'</IfModule>'
+			]) . "\n");
+		}
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/chunks/.htaccess'))
+		{
+			Rhymix\Framework\Storage::write(\RX_BASEDIR . 'files/attach/chunks/.htaccess', implode("\n", [
+				'<IfModule mod_authz_core.c>',
+				'  Require all denied',
+				'</IfModule>'
+			]) . "\n");
 		}
 	}
 }
