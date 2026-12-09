@@ -576,26 +576,31 @@ class PollController extends Poll
 	}
 
 	/**
-	 * @brief As post content's poll is obtained, synchronize the poll using the document number
+	 * Set upload_target_srl for polls found in the content
+	 *
+	 * @param int $upload_target_srl
+	 * @param string $content
 	 */
-	function syncPoll($upload_target_srl, $content)
+	public static function syncPoll($upload_target_srl, $content)
 	{
-		$match_cnt = preg_match_all('!<img([^\>]*)poll_srl=(["\']?)([0-9]*)(["\']?)([^\>]*?)\>!is',$content, $matches);
-		for($i=0;$i<$match_cnt;$i++)
+		$match_cnt = preg_match_all('!<img([^\>]*)poll_srl=(["\']?)([0-9]*)(["\']?)([^\>]*?)\>!is', $content, $matches);
+		if (!$match_cnt)
 		{
-			$poll_srl = $matches[3][$i];
-
-			$args = new stdClass;
-			$args->poll_srl = $poll_srl;
-			$output = executeQuery('poll.getPoll', $args);
+			return;
+		}
+		foreach ($matches[3] as $poll_srl)
+		{
+			$output = executeQuery('poll.getPoll', ['poll_srl' => $poll_srl]);
 			$poll = $output->data;
+			if (!$poll || $poll->upload_target_srl)
+			{
+				continue;
+			}
 
-			if($poll->upload_target_srl) continue;
-
-			$args->upload_target_srl = $upload_target_srl;
-			$output = executeQuery('poll.updatePollTarget', $args);
-			$output = executeQuery('poll.updatePollTitleTarget', $args);
-			$output = executeQuery('poll.updatePollItemTarget', $args);
+			$args = ['poll_srl' => $poll_srl, 'upload_target_srl' => $upload_target_srl];
+			executeQuery('poll.updatePollTarget', $args);
+			executeQuery('poll.updatePollTitleTarget', $args);
+			executeQuery('poll.updatePollItemTarget', $args);
 		}
 	}
 }
