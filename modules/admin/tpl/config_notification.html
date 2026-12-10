@@ -72,10 +72,12 @@
 
 		<!--@foreach($mail_drivers as $driver_name => $driver_definition)-->
 
-			<!--@foreach($driver_definition['required'] as $conf_name)-->
+			{@ $conf_names = array_merge($driver_definition['optional'], $driver_definition['required'])}
+
+			<!--@foreach($conf_names as $conf_name)-->
 
 				{@ $conf_value = escape(config("mail.$driver_name.$conf_name"))}
-				{@ $text_keys = ['api_domain', 'api_user',  'api_key', 'api_token']}
+				{@ $text_keys = ['api_domain', 'api_user',  'api_key', 'api_token', 'service_id']}
 				{@ $password_keys = ['api_pass', 'api_secret']}
 
 				<!--@if($conf_name === 'smtp_host')-->

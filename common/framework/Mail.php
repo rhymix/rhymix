@@ -87,6 +87,7 @@ class Mail
 				$result[$driver_name] = array(
 					'name' => $class_name::getName(),
 					'required' => $class_name::getRequiredConfig(),
+					'optional' => $class_name::getOptionalConfig(),
 					'api_types' => $class_name::getAPITypes(),
 					'spf_hint' => $class_name::getSPFHint(),
 					'dkim_hint' => $class_name::getDKIMHint(),
@@ -100,9 +101,10 @@ class Mail
 				$result[strtolower(class_basename($driver))] = array(
 					'name' => $driver->getName(),
 					'required' => $driver->getRequiredConfig(),
+					'optional' => $driver->getOptionalConfig(),
 					'api_types' => $driver->getAPITypes(),
-					'spf_hint' => $class_name::getSPFHint(),
-					'dkim_hint' => $class_name::getDKIMHint(),
+					'spf_hint' => $driver->getSPFHint(),
+					'dkim_hint' => $driver->getDKIMHint(),
 				);
 			}
 		}

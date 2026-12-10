@@ -11,7 +11,7 @@ interface MailInterface
 	 * Create a new instance of the current mail driver, using the given settings.
 	 *
 	 * @param array $config
-	 * @return void
+	 * @return object
 	 */
 	public static function getInstance(array $config);
 
@@ -28,6 +28,13 @@ interface MailInterface
 	 * @return array
 	 */
 	public static function getRequiredConfig();
+
+	/**
+	 * Get the list of optional configuration fields.
+	 *
+	 * @return array
+	 */
+	public static function getOptionalConfig();
 
 	/**
 	 * Get the list of API types supported by this mail driver.

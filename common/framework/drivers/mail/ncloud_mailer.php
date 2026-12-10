@@ -10,7 +10,8 @@ class Ncloud_Mailer extends Base implements \Rhymix\Framework\Drivers\MailInterf
 	/**
 	 * The API URL.
 	 */
-	protected static $_url = 'https://mail.apigw.ntruss.com/api/v1/mails';
+	protected static $_url_v1 = 'https://mail.apigw.ntruss.com/api/v1/mails';
+	protected static $_url_v2 = 'https://sens.apigw.ntruss.com/mail/v2/services/%s/requests';
 	protected static $_timeout = 10;
 
 	/**
@@ -34,6 +35,16 @@ class Ncloud_Mailer extends Base implements \Rhymix\Framework\Drivers\MailInterf
 	}
 
 	/**
+	 * Get the list of optional configuration fields.
+	 *
+	 * @return array
+	 */
+	public static function getOptionalConfig()
+	{
+		return array('service_id');
+	}
+
+	/**
 	 * Get the SPF hint.
 	 *
 	 * @return string
@@ -50,7 +61,7 @@ class Ncloud_Mailer extends Base implements \Rhymix\Framework\Drivers\MailInterf
 	 */
 	public static function getDKIMHint()
 	{
-		return 'mailer._domainkey';
+		return 'ncpcompubkr._domainkey';
 	}
 
 	/**
@@ -69,15 +80,16 @@ class Ncloud_Mailer extends Base implements \Rhymix\Framework\Drivers\MailInterf
 	 * Create signature for NAVER Cloud gateway server
 	 *
 	 * @param string $timestamp
+	 * @param string $api_url
 	 * @param string $access_key
 	 * @param string $secret_key
 	 * @return string
 	 */
-	protected static function _makeSignature($timestamp, $access_key, $secret_key): string
+	protected static function _makeSignature($timestamp, $api_url, $access_key, $secret_key): string
 	{
 		$method = 'POST';
-		$uri = '/api/v1/mails';
-		$content = "$method $uri\n$timestamp\n$access_key";
+		$path = parse_url($api_url, PHP_URL_PATH);
+		$content = "$method $path\n$timestamp\n$access_key";
 		return base64_encode(hash_hmac('sha256', $content, $secret_key, true));
 	}
 
@@ -91,6 +103,18 @@ class Ncloud_Mailer extends Base implements \Rhymix\Framework\Drivers\MailInterf
 	 */
 	public function send(\Rhymix\Framework\Mail $message)
 	{
+		// Decide which version of the API to use.
+		if (!empty($this->_config['service_id']))
+		{
+			$api_version = 2;
+			$api_url = sprintf(self::$_url_v2, $this->_config['service_id']);
+		}
+		else
+		{
+			$api_version = 1;
+			$api_url = self::$_url_v1;
+		}
+
 		// Prepare data for Requests.
 		$data = array(
 			'title' => $message->getSubject(),
@@ -117,8 +141,7 @@ class Ncloud_Mailer extends Base implements \Rhymix\Framework\Drivers\MailInterf
 				$receiver = array();
 				$receiver['address'] = $email;
 				$receiver['name'] = str_replace(',', '', trim($name) ?: substr($email, 0, strpos($email, '@')));
-				$receiver['type'] = "R";
-
+				$receiver['type'] = $api_version === 2 ? 'TO' : 'R';
 				$data['recipients'][] = $receiver;
 			}
 		}
@@ -129,8 +152,7 @@ class Ncloud_Mailer extends Base implements \Rhymix\Framework\Drivers\MailInterf
 				$receiver = array();
 				$receiver['address'] = $email;
 				$receiver['name'] = str_replace(',', '', trim($name) ?: substr($email, 0, strpos($email, '@')));
-				$receiver['type'] = "C";
-
+				$receiver['type'] = $api_version === 2 ? 'CC' : 'C';
 				$data['recipients'][] = $receiver;
 			}
 		}
@@ -141,15 +163,14 @@ class Ncloud_Mailer extends Base implements \Rhymix\Framework\Drivers\MailInterf
 				$receiver = array();
 				$receiver['address'] = $email;
 				$receiver['name'] = str_replace(',', '', trim($name) ?: substr($email, 0, strpos($email, '@')));
-				$receiver['type'] = "B";
-
+				$receiver['type'] = $api_version === 2 ? 'BCC' : 'B';
 				$data['recipients'][] = $receiver;
 			}
 		}
 
 		// Generate the NAVER cloud gateway signature.
 		$timestamp = floor(microtime(true) * 1000);
-		$signature = self::_makeSignature($timestamp, $this->_config['api_key'], $this->_config['api_secret']);
+		$signature = self::_makeSignature($timestamp, $api_url, $this->_config['api_key'], $this->_config['api_secret']);
 		$headers = array(
 			'x-ncp-apigw-timestamp' => $timestamp,
 			'x-ncp-iam-access-key' => $this->_config['api_key'],
@@ -159,7 +180,7 @@ class Ncloud_Mailer extends Base implements \Rhymix\Framework\Drivers\MailInterf
 		// Send the API request.
 		try
 		{
-			$request = \Rhymix\Framework\HTTP::post(self::$_url, [], $headers, [], [
+			$request = \Rhymix\Framework\HTTP::post($api_url, [], $headers, [], [
 				'timeout' => self::$_timeout,
 				'json' => $data,
 			]);
@@ -167,13 +188,13 @@ class Ncloud_Mailer extends Base implements \Rhymix\Framework\Drivers\MailInterf
 		}
 		catch (\Exception $e)
 		{
-			$message->errors[] = 'NAVER Cloud Outbound Mailer: ' . $e->getMessage();
+			$message->errors[] = 'NAVER Cloud SENS Mail v' . $api_version . ': ' . $e->getMessage();
 			return false;
 		}
 
 		if (isset($result->error))
 		{
-			$message->errors[] = 'NAVER Cloud Outbound Mailer: ' . $result->error->message . PHP_EOL . $result->error->details;
+			$message->errors[] = 'NAVER Cloud SENS Mail v' . $api_version . ': ' . $result->error->message . PHP_EOL . $result->error->details;
 			return false;
 		}
 		else
