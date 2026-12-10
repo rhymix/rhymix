@@ -1878,7 +1878,7 @@ class MemberController extends Member
 			if ($output->toBool() && $output->data->count > 0)
 			{
 				self::insertAuthLog($member_info->member_srl, 'email_auth_request_failed', (object)['email_address' => $member_info->email_address]);
-				return new BaseObject(-1, sprintf('msg_user_not_confirmed', $member_info->email_address));
+				return new BaseObject(-1, sprintf(lang('msg_user_not_confirmed'), $member_info->email_address));
 			}
 		}
 
