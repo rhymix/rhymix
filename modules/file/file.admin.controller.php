@@ -70,6 +70,7 @@ class FileAdminController extends File
 		$config->allowed_filesize = intval(Context::get('allowed_filesize'));
 		$config->allowed_attach_size = intval(Context::get('allowed_attach_size'));
 		$config->allowed_filetypes = Context::get('allowed_filetypes');
+		$config->allow_dangerous_filetypes = Context::get('allow_dangerous_filetypes') ?: [];
 		$config->pre_conversion_filesize = intval(Context::get('pre_conversion_filesize')) ?: null;
 
 		// Image settings

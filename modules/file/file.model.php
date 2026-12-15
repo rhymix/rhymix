@@ -371,6 +371,7 @@ class FileModel extends File
 		$config->allowed_filesize = $config->allowed_filesize ?? '2';
 		$config->allowed_attach_size = $config->allowed_attach_size ?? '3';
 		$config->allowed_filetypes = $config->allowed_filetypes ?? '*.*';
+		$config->allow_dangerous_filetypes = $config->allow_dangerous_filetypes ?? [];
 		$config->allow_outlink = $config->allow_outlink ?? 'Y';
 		$config->download_grant = $config->download_grant ?? [];
 		$config->download_short_url = $config->download_short_url ?? 'N';

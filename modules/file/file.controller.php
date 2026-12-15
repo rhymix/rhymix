@@ -949,6 +949,16 @@ class FileController extends File
 			{
 				throw new Rhymix\Framework\Exception('msg_not_allowed_filetype');
 			}
+			else
+			{
+				foreach (\File::DANGEROUS_FILETYPES as $dangerous_filetype => $regexp)
+				{
+					if (preg_match($regexp, $file_info['extension']) && !in_array($dangerous_filetype, $config->allow_dangerous_filetypes))
+					{
+						throw new Rhymix\Framework\Exception('msg_not_allowed_filetype');
+					}
+				}
+			}
 		}
 
 		// Sanitize SVG
