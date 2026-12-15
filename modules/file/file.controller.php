@@ -528,26 +528,24 @@ class FileController extends File
 		// Determine download type
 		$download_type = 'attachment';
 		$mime_type = Rhymix\Framework\MIME::getTypeByFilename($filename);
-		if (starts_with('image/', $mime_type) && in_array('image', $file_config->inline_download_format))
+		if (preg_match('!^(image|audio|video)/!', $mime_type, $matches) && in_array($matches[1], $file_config->inline_download_format))
 		{
 			$download_type = 'inline';
 		}
-		if (starts_with('audio/', $mime_type) && in_array('audio', $file_config->inline_download_format))
+		elseif (preg_match('!^text/([a-z]+)!', $mime_type, $matches) && in_array('text', $file_config->inline_download_format))
+		{
+			if (!in_array($matches[1], ['html', 'xml', 'javascript']))
+			{
+				$mime_type = 'text/plain';
+				$download_type = 'inline';
+			}
+		}
+		elseif ($mime_type === 'application/pdf' && in_array('pdf', $file_config->inline_download_format))
 		{
 			$download_type = 'inline';
 		}
-		if (starts_with('video/', $mime_type) && in_array('video', $file_config->inline_download_format))
-		{
-			$download_type = 'inline';
-		}
-		if (starts_with('text/', $mime_type) && ($mime_type !== 'text/html') && in_array('text', $file_config->inline_download_format))
-		{
-			$download_type = 'inline';
-		}
-		if ($mime_type === 'application/pdf' && in_array('pdf', $file_config->inline_download_format))
-		{
-			$download_type = 'inline';
-		}
+
+		// Force download
 		if ($mime_type === 'image/svg+xml' || Context::get('force_download') === 'Y')
 		{
 			$download_type = 'attachment';
@@ -556,9 +554,14 @@ class FileController extends File
 		// Clear buffer
 		while(ob_get_level()) ob_end_clean();
 
-		// Set filename headers
+		// Set type and filename headers
 		header('Content-Type: ' . $mime_type);
 		header('Content-Disposition: ' . $download_type . $filename_param);
+		header('X-Content-Type-Options: nosniff');
+		if ($download_type === 'inline')
+		{
+			header('Content-Security-Policy: sandbox');
+		}
 
 		// Set cache headers
 		header('Cache-Control: private; max-age=3600');
