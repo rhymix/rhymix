@@ -110,7 +110,9 @@ class RssView extends Rss
 			// total feed
 			elseif($config->use_total_feed == 'Y')
 			{
-				foreach(ModuleModel::getModulePartConfigs('rss') as $module_srl => $part_config)
+				$part_configs = ModuleModel::getModulePartConfigs('rss');
+				$consultation_boards = BoardModel::getConsultationBoards();
+				foreach ($part_configs as $module_srl => $part_config)
 				{
 					if (!isset($part_config->open_rss) || $part_config->open_rss === 'N')
 					{
@@ -120,8 +122,7 @@ class RssView extends Rss
 					{
 						continue;
 					}
-					$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
-					if (!isset($module_info->consultation) || $module_info->consultation !== 'Y')
+					if (!isset($consultation_boards[$module_srl]))
 					{
 						$target_modules[$module_srl] = $part_config->open_rss;
 					}

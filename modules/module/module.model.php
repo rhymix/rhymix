@@ -2069,6 +2069,7 @@ class ModuleModel extends Module
 		if($result === null)
 		{
 			$mid_list = self::getMidList();
+			$consultation_boards = BoardModel::getConsultationBoards();
 			$result = array();
 
 			foreach($mid_list as $module_info)
@@ -2087,8 +2088,7 @@ class ModuleModel extends Module
 				}
 				if ($member_info->is_admin !== 'Y')
 				{
-					$extra_vars = self::getModuleExtraVars($module_info->module_srl);
-					if (isset($extra_vars[$module_info->module_srl]->consultation) && $extra_vars[$module_info->module_srl]->consultation === 'Y')
+					if (isset($consultation_boards[$module_info->module_srl]))
 					{
 						continue;
 					}

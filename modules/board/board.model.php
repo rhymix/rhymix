@@ -168,7 +168,25 @@ class BoardModel extends Board
 		}
 
 		return $extra_vars;
+	}
 
+	/**
+	 * Return the list of consultation boards
+	 *
+	 * @param array $module_srls
+	 * @return array
+	 */
+	public static function getConsultationBoards(array $module_srls = [])
+	{
+		$args = new stdClass;
+		$args->module_srls = count($module_srls) ? $module_srls : null;
+		$output = executeQueryArray('board.getConsultationBoards', $args);
+		$result = [];
+		foreach ($output->data as $row)
+		{
+			$result[$row->module_srl] = $row->module_srl;
+		}
+		return $result;
 	}
 
 	/**
