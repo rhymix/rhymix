@@ -2065,7 +2065,7 @@ class ModuleModel extends Module
 			$member_info = Context::get('logged_info');
 		}
 
-		$result = Rhymix\Framework\Cache::get(sprintf('site_and_module:accessible_modules:%d', $member_info->member_srl));
+		$result = Rhymix\Framework\Cache::get(sprintf('site_and_module:accessible_modules2:%d', $member_info->member_srl));
 		if($result === null)
 		{
 			$mid_list = self::getMidList();
@@ -2085,11 +2085,19 @@ class ModuleModel extends Module
 						continue 2;
 					}
 				}
+				if ($member_info->is_admin !== 'Y')
+				{
+					$extra_vars = self::getModuleExtraVars($module_info->module_srl);
+					if (isset($extra_vars[$module_info->module_srl]->consultation) && $extra_vars[$module_info->module_srl]->consultation === 'Y')
+					{
+						continue;
+					}
+				}
 				$result[$module_info->module_srl] = $module_info;
 			}
 			ksort($result);
 
-			Rhymix\Framework\Cache::set(sprintf('site_and_module:accessible_modules:%d', $member_info->member_srl), $result);
+			Rhymix\Framework\Cache::set(sprintf('site_and_module:accessible_modules2:%d', $member_info->member_srl), $result);
 		}
 
 		return $result;
