@@ -1485,13 +1485,15 @@ class Context
 		$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 		if (preg_match('/^xe_validator_/i', $key) && $key !== 'xe_validator_id')
 		{
-			return;
+			return null;
+		}
+		if (is_object($val))
+		{
+			$val = get_object_vars($val);
 		}
 
 		// Check if the input variable is an array.
-		$result = array();
-		$is_array = is_array($val);
-		if ($is_array)
+		if (is_array($val))
 		{
 			if (in_array($key, ['mid', 'vid', 'act', 'module']))
 			{
@@ -1503,64 +1505,66 @@ class Context
 			{
 				return null;
 			}
+
+			$result = [];
+			foreach ($val as $_key => $_val)
+			{
+				$_val = self::_filterRequestVar($key, $_val);
+				if ($_val !== null)
+				{
+					$result[escape($_key)] = $_val;
+				}
+			}
+			return count($result) ? $result : null;
 		}
 		else
 		{
-			$val = array($val);
-		}
-
-		foreach($val as $_key => $_val)
-		{
-			if($is_array)
+			$val = trim($val);
+			if ($val === '')
 			{
-				$_val = self::_filterRequestVar($key, $_val);
+				return null;
 			}
-			elseif($_val = trim($_val))
+
+			if (in_array($key, ['page', 'cpage']) || preg_match('/srl$/i', $key) && preg_match('/[^0-9,]/', $val))
 			{
-				if (in_array($key, ['page', 'cpage']) || preg_match('/srl$/i', $key) && preg_match('/[^0-9,]/', $_val))
+				$val = (int)$val;
+			}
+			elseif (in_array($key, ['mid', 'vid', 'act', 'module']))
+			{
+				if (!preg_match('/^[a-zA-Z0-9_-]*$/', $val))
 				{
-					$_val = (int)$_val;
+					self::$_instance->security_check = 'DENY ALL';
+					self::$_instance->security_check_detail = 'ERR_UNSAFE_VAR';
+					$val = null;
 				}
-				elseif(in_array($key, ['mid', 'vid', 'act', 'module']))
+			}
+			elseif (in_array($key, ['success_return_url', 'error_return_url']))
+			{
+				if ($method === 'GET')
 				{
-					$_val = preg_match('/^[a-zA-Z0-9_-]*$/', $_val) ? $_val : null;
-					if($_val === null)
+					$val = null;
+				}
+				else
+				{
+					$val = strtr(escape($val, false), array('&amp;' => '&'));
+					if (!Rhymix\Framework\URL::isInternalURL($val))
 					{
 						self::$_instance->security_check = 'DENY ALL';
 						self::$_instance->security_check_detail = 'ERR_UNSAFE_VAR';
-					}
-				}
-				elseif(in_array($key, ['success_return_url', 'error_return_url']))
-				{
-					if ($method === 'GET')
-					{
-						$_val = null;
-					}
-					else
-					{
-						$_val = strtr(escape($_val, false), array('&amp;' => '&'));
-						if (!Rhymix\Framework\URL::isInternalURL($_val))
-						{
-							self::$_instance->security_check = 'DENY ALL';
-							self::$_instance->security_check_detail = 'ERR_UNSAFE_VAR';
-							$_val = null;
-						}
-					}
-				}
-				elseif(in_array($key, ['search_target', 'search_keyword', 'is_keyword', 'xe_validator_id']) || $method === 'GET')
-				{
-					$_val = escape($_val, false);
-					if (preg_match('/url$/i', $key))
-					{
-						$_val = strtr($_val, array('&amp;' => '&'));
+						$val = null;
 					}
 				}
 			}
-			$result[escape($_key)] = $_val;
-			self::_recursiveCheckVar($_val);
+			elseif (in_array($key, ['search_target', 'search_keyword', 'is_keyword', 'xe_validator_id']) || $method === 'GET')
+			{
+				$val = escape($val, false);
+				if (preg_match('/url$/i', $key))
+				{
+					$val = strtr($val, array('&amp;' => '&'));
+				}
+			}
+			return $val;
 		}
-
-		return $is_array ? $result : $result[0];
 	}
 
 	/**
