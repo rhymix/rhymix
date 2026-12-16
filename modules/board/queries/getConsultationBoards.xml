@@ -1,0 +1,13 @@
+<query id="getConsultationBoards" action="select">
+	<tables>
+		<table name="module_extra_vars" />
+	</tables>
+	<columns>
+		<column name="module_srl" />
+	</columns>
+	<conditions>
+		<condition operation="in" column="module_srl" var="module_srls" />
+		<condition operation="equal" column="name" default="consultation" />
+		<condition operation="equal" column="value" default="Y" />
+	</conditions>
+</query>
