@@ -554,8 +554,8 @@ class MemberController extends Member
 		if(!Context::get('is_logged')) throw new Rhymix\Framework\Exceptions\MustLogin;
 		$logged_info = Context::get('logged_info');
 
-		$autologin_id = intval(Context::get('autologin_id'));
-		$autologin_key = Context::get('autologin_key');
+		$autologin_id = $this->request->get('autologin_id', 'int');
+		$autologin_key = $this->request->get('autologin_key', 'string');
 		if (!$autologin_id || !$autologin_key)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -598,8 +598,8 @@ class MemberController extends Member
 	 */
 	function procMemberCheckValue()
 	{
-		$name = Context::get('name');
-		$value = Context::get('value');
+		$name = $this->request->get('name', 'string');
+		$value = $this->request->get('value', 'string');
 		if (!$value)
 		{
 			return;
@@ -1825,7 +1825,7 @@ class MemberController extends Member
 		}
 
 		// Check email address
-		$email_address = Context::get('email_address');
+		$email_address = $this->request->get('email_address', 'string');
 		if (!$email_address)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -1983,10 +1983,9 @@ class MemberController extends Member
 		$config = MemberModel::getMemberConfig();
 
 		// Test user_id and authkey
-		$member_srl = Context::get('member_srl');
-		$auth_key = Context::get('auth_key');
-
-		if(!$member_srl || !$auth_key)
+		$member_srl = $this->request->get('member_srl', 'int');
+		$auth_key = $this->request->get('auth_key', 'string');
+		if (!$member_srl || !$auth_key)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
 		}
@@ -2106,7 +2105,7 @@ class MemberController extends Member
 		}
 
 		// Get an email_address
-		$email_address = Context::get('email_address');
+		$email_address = $this->request->get('email_address', 'string');
 		if (!$email_address)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;

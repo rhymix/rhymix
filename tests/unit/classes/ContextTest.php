@@ -161,6 +161,56 @@ class ContextTest extends \Codeception\Test\Unit
 		$this->assertEquals('legacy', Context::getRequestVars()->foo);
 	}
 
+	public function testSetRequestArguments()
+	{
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST = [
+			'foo' => 'bar',
+			'member_srl' => '123',
+			'empty_string' => '',
+			'null_value' => null,
+			'zero' => 0,
+			'array' => ['apples', 'bananas', '', '', 'oranges'],
+			'dict' => ['key1' => 'value1', 'key2' => 'value2', 'key3' => ''],
+			'empty_array' => [],
+			'empty_string_array' => [''],
+			'empty_nested_array' => [['', ['']]],
+			'nested_array' => [
+				'fruit' => ['A' => 'apples', 'B' => '<"bananas">'],
+				'vegetable' => ['C' => 'carrot', 'D' => '', 'E' => ['eggplant' => 75]],
+			],
+			'stray_object' => (object)['key' => 'value'],
+			'success_return_url' => 'https://www.example.com/',
+			'error_return_url' => '/index.php?module=foo&amp;act=test',
+			'_rx_ajax_compat' => 'JSON',
+		];
+
+        Context::setRequestMethod('POST');
+		Context::setRequestArguments();
+
+		$this->assertEquals('bar', Context::get('foo'));
+		$this->assertEquals(123, Context::get('member_srl'));
+		$this->assertNull(Context::get('empty_string'));
+		$this->assertNull(Context::get('null_value'));
+		$this->assertEquals(0, Context::get('zero'));
+
+		$this->assertEquals([0 => 'apples', 1 => 'bananas', 4 => 'oranges'], Context::get('array'));
+		$this->assertEquals(['key1' => 'value1', 'key2' => 'value2'], Context::get('dict'));
+		$this->assertNull(Context::get('empty_array'));
+		$this->assertNull(Context::get('empty_string_array'));
+		$this->assertNull(Context::get('empty_nested_array'));
+		$this->assertEquals([
+			'fruit' => ['A' => 'apples', 'B' => '<"bananas">'],
+			'vegetable' => ['C' => 'carrot', 'E' => ['eggplant' => 75]],
+		], Context::get('nested_array'));
+		$this->assertEquals(['key' => 'value'], Context::get('stray_object'));
+		$this->assertEquals('value', Context::getRequestVars()->stray_object['key']);
+
+		$this->assertNull(Context::get('success_return_url'));
+		$this->assertEquals('/index.php?module=foo&act=test', Context::get('error_return_url'));
+		$this->assertNull(Context::get('_rx_ajax_compat'));
+	}
+
     public function testSetResponseMethod()
     {
         $this->assertEquals(Context::getResponseMethod(), 'HTML');
