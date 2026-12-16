@@ -6,7 +6,7 @@ class RequestTest extends \Codeception\Test\Unit
 	{
 		$r = new Rhymix\Framework\Request('POST', 'board', 'www.rhymix.org', 'https');
 		$this->assertEquals('POST', $r->getMethod());
-		$this->assertEquals('https://www.rhymix.org/rhymix/board', $r->getFullUrl());
+		$this->assertEquals('https://www.rhymix.org' . \RX_BASEURL . 'board', $r->getFullUrl());
 
 		$this->assertEquals(200, $r->getRouteStatus());
 		$r->setRouteStatus(404);
