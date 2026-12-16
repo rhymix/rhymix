@@ -213,9 +213,6 @@ class FileController extends File
 	 */
 	function procFileIframeUpload()
 	{
-		// Basic variables setting
-		$callback = Context::get('callback');
-
 		// Validate editor_sequence and module_srl.
 		$editor_sequence = Context::get('editor_sequence');
 		$module_srl = intval($this->module_srl);
@@ -243,15 +240,19 @@ class FileController extends File
 
 		// Save the file
 		$file_info = Context::get('Filedata');
-		if (is_uploaded_file($file_info['tmp_name'])) {
+		if (is_uploaded_file($file_info['tmp_name']))
+		{
 			$output = $this->insertFile($file_info, $module_srl, $upload_target_srl, 0, false, $editor_sequence);
-			Context::set('uploaded_fileinfo',$output);
+			Context::set('uploaded_fileinfo', $output);
 			Context::set('module_srl', $module_srl);
+			Context::set('layout', 'none');
+			$this->setTemplatePath($this->module_path.'tpl');
+			$this->setTemplateFile('iframe');
 		}
-
-		Context::set('layout', 'none');
-		$this->setTemplatePath($this->module_path.'tpl');
-		$this->setTemplateFile('iframe');
+		else
+		{
+			throw new Rhymix\Framework\Exceptions\InvalidRequest(sprintf(lang('file.msg_invalid_upload_info'), 'no file uploaded'));
+		}
 	}
 
 	/**
