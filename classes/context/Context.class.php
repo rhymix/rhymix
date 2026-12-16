@@ -1487,9 +1487,9 @@ class Context
 		{
 			return null;
 		}
-		if (is_object($val))
+		if (!is_scalar($val) && !is_array($val))
 		{
-			$val = get_object_vars($val);
+			return null;
 		}
 
 		// Check if the input variable is an array.

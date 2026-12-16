@@ -203,8 +203,8 @@ class ContextTest extends \Codeception\Test\Unit
 			'fruit' => ['A' => 'apples', 'B' => '<"bananas">'],
 			'vegetable' => ['C' => 'carrot', 'E' => ['eggplant' => 75]],
 		], Context::get('nested_array'));
-		$this->assertEquals(['key' => 'value'], Context::get('stray_object'));
-		$this->assertEquals('value', Context::getRequestVars()->stray_object['key']);
+		$this->assertNull(Context::get('stray_object'));
+		$this->assertNull(Context::getRequestVars()->stray_object);
 
 		$this->assertNull(Context::get('success_return_url'));
 		$this->assertEquals('/index.php?module=foo&act=test', Context::get('error_return_url'));
