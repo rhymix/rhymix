@@ -7,6 +7,17 @@
 class File extends ModuleObject
 {
 	/**
+	 * File types prohibited by default
+	 */
+	const DANGEROUS_FILETYPES = [
+		'php' => '/^(phar|php[0-9s]?)$/',
+		'html' => '/^[a-z]?html?$/',
+		'xml' => '/^(xml|xsl)$/',
+		'css' => '/^(s?css|less)$/',
+		'js' => '/^[jt]sx?$/',
+	];
+
+	/**
 	 * Implement if additional tasks are necessary when installing
 	 *
 	 * @return Object
