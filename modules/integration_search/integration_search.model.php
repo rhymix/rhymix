@@ -35,7 +35,7 @@ class integration_searchModel extends module
 			$module_srls_list = $module_srls_list ? explode(',', $module_srls_list) : array();
 		}
 		$module_srls_list = array_map('intval', $module_srls_list);
-		$accessible_modules = getModel('module')->getAccessibleModuleList();
+		$accessible_modules = ModuleModel::getAccessibleModuleList();
 
 		$args = new stdClass();
 		if($target == 'exclude')
@@ -93,7 +93,7 @@ class integration_searchModel extends module
 			$module_srls_list = $module_srls_list ? explode(',', $module_srls_list) : array();
 		}
 		$module_srls_list = array_map('intval', $module_srls_list);
-		$accessible_modules = array_keys(getModel('module')->getAccessibleModuleList());
+		$accessible_modules = array_keys(ModuleModel::getAccessibleModuleList());
 
 		$args = new stdClass();
 		if($target == 'exclude')
@@ -144,7 +144,8 @@ class integration_searchModel extends module
 		{
 			$module_srls_list = $module_srls_list ? explode(',', $module_srls_list) : array();
 		}
-		$accessible_modules = array_keys(getModel('module')->getAccessibleModuleList());
+		$module_srls_list = array_map('intval', $module_srls_list);
+		$accessible_modules = array_keys(ModuleModel::getAccessibleModuleList());
 
 		$args = new stdClass();
 		if($target == 'exclude')
