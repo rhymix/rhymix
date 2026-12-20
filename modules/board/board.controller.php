@@ -471,7 +471,6 @@ class BoardController extends Board
 		{
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
-		$logged_info = Context::get('logged_info');
 
 		// get the relevant data for inserting comment
 		$obj = Context::getRequestVars();
@@ -489,6 +488,18 @@ class BoardController extends Board
 
 		// Comments belong in the same module_srl as the document.
 		$obj->module_srl = $oDocument->get('module_srl');
+
+		// Check grant on actual module
+		$logged_info = Context::get('logged_info');
+		if ($obj->module_srl != $this->module_srl)
+		{
+			$module_info = ModuleModel::getModuleInfoByModuleSrl($obj->module_srl);
+			$grant = ModuleModel::getGrant($module_info, $logged_info);
+			if (!$grant->write_comment)
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
+		}
 
 		// Fix any missing module configurations
 		BoardModel::fixModuleConfig($this->module_info);
