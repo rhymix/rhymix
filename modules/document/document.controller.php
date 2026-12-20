@@ -2873,27 +2873,47 @@ class DocumentController extends Document
 		$columnList = array('module_srl', 'module');
 		$module_info = ModuleModel::getModuleInfoByModuleSrl($args->module_srl, $columnList);
 		$grant = ModuleModel::getGrant($module_info, Context::get('logged_info'));
-		if(!$grant->manager) return new BaseObject(-1, 'msg_not_permitted');
+		if (!$grant->manager || !$grant->can('config:*'))
+		{
+			return new BaseObject(-1, 'msg_not_permitted');
+		}
 
 		if (!is_array($args->group_srls))
 		{
-			$args->group_srls = str_replace('|@|',',',$args->group_srls);
+			$args->group_srls = str_replace('|@|', ',', $args->group_srls);
 		}
 		else
 		{
 			$args->group_srls = implode(',', $args->group_srls);
 		}
-		$args->parent_srl = (int)$args->parent_srl;
-
-		$oDB = DB::getInstance();
-		$oDB->begin();
 
 		// Check if already exists
 		if($args->category_srl)
 		{
 			$category_info = DocumentModel::getCategory($args->category_srl);
-			if($category_info->category_srl != $args->category_srl) $args->category_srl = null;
+			if (!$category_info || $category_info->category_srl != $args->category_srl)
+			{
+				return new BaseObject(-1, 'msg_not_founded');
+			}
+			if ($category_info->module_srl != $args->module_srl)
+			{
+				return new BaseObject(-1, 'msg_not_permitted');
+			}
 		}
+
+		// Check parent_srl
+		$args->parent_srl = (int)$args->parent_srl;
+		if ($args->parent_srl)
+		{
+			$parent_category = DocumentModel::getCategory($args->parent_srl);
+			if (!$parent_category || $parent_category->module_srl != $args->module_srl)
+			{
+				return new BaseObject(-1, 'msg_not_permitted');
+			}
+		}
+
+		$oDB = DB::getInstance();
+		$oDB->begin();
 
 		// Update if exists
 		if($args->category_srl)
@@ -2969,7 +2989,14 @@ class DocumentController extends Document
 		$source_args = new stdClass;
 		if($parent_category_srl > 0 || ($parent_category_srl == 0 && $target_category_srl == 0))
 		{
-			$parent_category = DocumentModel::getCategory($parent_category_srl);
+			if ($parent_category_srl)
+			{
+				$parent_category = DocumentModel::getCategory($parent_category_srl);
+				if (!$parent_category || $parent_category->module_srl != $source_category->module_srl)
+				{
+					return new BaseObject(-1, 'msg_not_permitted');
+				}
+			}
 
 			$args = new stdClass;
 			$args->module_srl = $source_category->module_srl;
@@ -2991,6 +3018,11 @@ class DocumentController extends Document
 		else if($target_category_srl > 0)
 		{
 			$target_category = DocumentModel::getCategory($target_category_srl);
+			if (!$target_category || $target_category->module_srl != $source_category->module_srl)
+			{
+				return new BaseObject(-1, 'msg_not_permitted');
+			}
+
 			// Move all siblings of the $target_category down
 			$output = $this->updateCategoryListOrder($target_category->module_srl, $target_category->list_order+1);
 			if(!$output->toBool()) return $output;
