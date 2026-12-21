@@ -265,7 +265,30 @@ class FileAdminView extends File
 	{
 		$oFileModel = getModel('file');
 		$config = $oFileModel->getFileConfig();
-		Context::set('config',$config);
+		if (!isset($config->blocked_filetypes))
+		{
+			$config->blocked_filetypes = array_keys(\File::DANGEROUS_FILETYPES);
+		}
+		if (!isset($config->blocked_modules))
+		{
+			$config->blocked_modules = [];
+		}
+		$mid_list = ModuleModel::getMidList(new stdClass(), ['module_srl', 'module_category_srl', 'mid', 'browser_title']);
+		$module_categories = ModuleModel::getModuleCategories();
+		if (is_array($mid_list) && count($mid_list) > 0)
+		{
+			foreach ($mid_list as $module_srl => $module)
+			{
+				if (!isset($module_categories[$module->module_category_srl]))
+				{
+					$module_categories[$module->module_category_srl] = (object)['list' => []];
+				}
+				$module_categories[$module->module_category_srl]->list[$module_srl] = $module;
+			}
+		}
+
+		Context::set('config', $config);
+		Context::set('mid_list', $module_categories);
 
 		// Set a template file
 		$this->setTemplatePath($this->module_path.'tpl');

@@ -16,6 +16,37 @@
 			<p class="x_help-block">{$lang->about_save_changelog}</p>
 		</div>
 	</div>
+	<div class="x_control-group">
+		<label for="allowedFiletypes" class="x_control-label">{$lang->blocked_filetypes}</label>
+		<div class="x_controls">
+			<!--@foreach(\File::DANGEROUS_FILETYPES as $dangerous_filetype => $regexp)-->
+				<label class="x_inline">
+					<input type="checkbox" name="blocked_filetypes[]" value="{$dangerous_filetype}" checked="checked"|cond="in_array($dangerous_filetype, $config->blocked_filetypes ?? [])" />
+					{strtoupper($dangerous_filetype)}
+				</label>
+			<!--@endforeach-->
+			<p class="x_help-block">{$lang->about_blocked_filetypes}</p>
+		</div>
+	</div>
+	<div class="x_control-group">
+		<label for="allowedFiletypes" class="x_control-label">{$lang->blocked_modules}</label>
+		<div class="x_controls">
+			<p class="x_help-block" style="padding: 5px 0 10px 0">{$lang->about_blocked_modules}</p>
+			<!--@foreach($mid_list as $modules)-->
+				<!--@if(isset($modules->list) && count($modules->list) > 1)-->
+					<fieldset>
+						<legend><!--@if(!empty($modules->title))-->{$modules->title}<!--@else-->{$lang->none_category}<!--@end--></legend>
+						<!--@foreach($modules->list as $key => $val)-->
+							<label>
+								<input type="checkbox" value="{$val->module_srl}" name="blocked_modules[]" checked="checked"|cond="in_array($val->module_srl, $config->blocked_modules ?? [])"/>
+								{$key} ({$val->browser_title})
+							</label>
+						<!--@endforeach-->
+					</fieldset>
+				<!--@endif-->
+			<!--@endforeach-->
+		</div>
+	</div>
 	<div class="x_clearfix btnArea">
 		<div class="x_pull-right">
 			<button type="submit" class="x_btn x_btn-primary">{$lang->cmd_save}</button>

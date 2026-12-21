@@ -37,18 +37,6 @@
 			<p class="x_help-block">{$lang->about_allowed_filetypes}</p>
 		</div>
 	</div>
-	<div class="x_control-group">
-		<label for="allowedFiletypes" class="x_control-label">{$lang->dangerous_filetypes}</label>
-		<div class="x_controls">
-			<!--@foreach(\File::DANGEROUS_FILETYPES as $dangerous_filetype => $regexp)-->
-				<label class="x_inline">
-					<input type="checkbox" name="allow_dangerous_filetypes[]" value="{$dangerous_filetype}" checked="checked"|cond="in_array($dangerous_filetype, $config->allow_dangerous_filetypes ?? [])" />
-					{strtoupper($dangerous_filetype)}
-				</label>
-			<!--@endforeach-->
-			<p class="x_help-block">{$lang->about_dangerous_filetypes}</p>
-		</div>
-	</div>
 	<section class="section">
 		<h1>{$lang->image}</h1>
 		<div class="x_control-group">

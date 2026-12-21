@@ -114,6 +114,13 @@ class File extends ModuleObject
 			return true;
 		}
 
+		// Check config
+		$config = ModuleModel::getModuleConfig('file');
+		if (!isset($config->blocked_filetypes) || !isset($config->blocked_modules))
+		{
+			return true;
+		}
+
 		return false;
 	}
 
@@ -217,6 +224,64 @@ class File extends ModuleObject
 				'</IfModule>'
 			]) . "\n");
 		}
+
+		// Check config
+		$config = ModuleModel::getModuleConfig('file');
+		$config_changed = false;
+		if (!isset($config->blocked_filetypes))
+		{
+			$config->blocked_filetypes = self::getDefaultBlockedFiletypes();
+			$config_changed = true;
+		}
+		if (!isset($config->blocked_modules))
+		{
+			$config->blocked_modules = self::getDefaultBlockedModules();
+			$config_changed = true;
+		}
+		if ($config_changed)
+		{
+			ModuleController::getInstance()->insertModuleConfig('file', $config);
+		}
+	}
+
+	/**
+	 * Generate default list of blocked file types
+	 *
+	 * @return array
+	 */
+	public static function getDefaultBlockedFiletypes()
+	{
+		return array_keys(\File::DANGEROUS_FILETYPES);
+	}
+
+	/**
+	 * Generate default list of blocked modules
+	 *
+	 * @return array
+	 */
+	public static function getDefaultBlockedModules()
+	{
+		$result = [];
+		$mid_list = ModuleModel::getMidList(new stdClass(), ['module_srl', 'module', 'page_type']);
+		foreach ($mid_list as $module)
+		{
+			if (in_array($module->module, ['admin', 'attendance', 'member']))
+			{
+				$result[] = $module->module_srl;
+			}
+			elseif ($module->module === 'page')
+			{
+				$extra_vars = ModuleModel::getModuleExtraVars($module->module_srl);
+				foreach ($extra_vars as $extra_var)
+				{
+					if (isset($extra_var->page_type) && $extra_var->page_type === 'OUTSIDE')
+					{
+						$result[] = $module->module_srl;
+					}
+				}
+			}
+		}
+		return $result;
 	}
 }
 /* End of file file.class.php */
