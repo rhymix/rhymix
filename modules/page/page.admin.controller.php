@@ -38,6 +38,15 @@ class PageAdminController extends Page
 			$args->module = $module_info->module;
 			$args->module_srl = $module_info->module_srl;
 			$args->page_type = $module_info->page_type;
+
+			// Preserve existing values when updated by module manager
+			if (!$this->user->isAdmin())
+			{
+				$args->path = $module_info->path;
+				$args->mpath = $module_info->mpath;
+				$args->opage_proc_php = $module_info->opage_proc_php;
+				$args->opage_proc_tpl = $module_info->opage_proc_tpl;
+			}
 		}
 
 		// Check paths for outside page

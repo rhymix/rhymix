@@ -114,14 +114,14 @@
 	<div class="x_control-group" cond="$module_info->page_type == 'OUTSIDE'">
 		<label class="x_control-label" for="path">{$lang->opage_path}</label>
 		<div class="x_controls">
-			<input type="text" name="path" id="path" value="{$module_info->path}" />
+			<input type="text" name="path" id="path" value="{$module_info->path}" readonly="readonly"|cond="$logged_info->is_admin !== 'Y'" />
 			<p class="x_help-block" id="aboutOpagePath">{$lang->about_opage_path}<b>{realpath("./")}</b></p>
 		</div>
 	</div>
 	<div class="x_control-group hide-if-not-mobile-view" cond="$module_info->page_type == 'OUTSIDE'">
 		<label class="x_control-label" for="mpath">{$lang->opage_mobile_path}</label>
 		<div class="x_controls">
-			<input type="text" name="mpath" id="mpath" value="{$module_info->mpath}"  />
+			<input type="text" name="mpath" id="mpath" value="{$module_info->mpath}" readonly="readonly"|cond="$logged_info->is_admin !== 'Y'" />
 			<p class="x_help-block" id="aboutOpageMobilePath">{$lang->about_opage_mobile_path}<b>{realpath("./")}</b></p>
 		</div>
 	</div>
@@ -129,11 +129,11 @@
 		<label class="x_control-label">{$lang->opage_postprocessing}</label>
 		<div class="x_controls">
 			<label for="opage_proc_php" class="x_inline">
-				<input type="checkbox" name="opage_proc_php" id="opage_proc_php" value="Y" checked="checked"|cond="($module_info->opage_proc_php ?? 'Y') === 'Y'" />
+				<input type="checkbox" name="opage_proc_php" id="opage_proc_php" value="Y" checked="checked"|cond="($module_info->opage_proc_php ?? 'Y') === 'Y'" onclick="return false"|cond="$logged_info->is_admin !== 'Y'" />
 				{$lang->opage_proc_php}
 			</label>
 			<label for="opage_proc_tpl" class="x_inline">
-				<input type="checkbox" name="opage_proc_tpl" id="opage_proc_tpl" value="Y" checked="checked"|cond="($module_info->opage_proc_tpl ?? 'N') === 'Y'" />
+				<input type="checkbox" name="opage_proc_tpl" id="opage_proc_tpl" value="Y" checked="checked"|cond="($module_info->opage_proc_tpl ?? 'N') === 'Y'" onclick="return false"|cond="$logged_info->is_admin !== 'Y'" />
 				{$lang->opage_proc_tpl}
 			</label>
 			<p class="x_help-block">{$lang->about_opage_postprocessing}</p>
