@@ -226,7 +226,7 @@ class File extends ModuleObject
 		}
 
 		// Check config
-		$config = ModuleModel::getModuleConfig('file');
+		$config = FileModel::getFileConfig();
 		$config_changed = false;
 		if (!isset($config->blocked_filetypes))
 		{
