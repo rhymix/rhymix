@@ -320,17 +320,19 @@ class EditorController extends Editor
 		$logged_info = Context::get('logged_info');
 		$module_info = Context::get('current_module_info');
 		$grant = ModuleModel::getGrant($module_info, $logged_info);
-		if (isset($grant->write_document) && !$grant->write_document)
+		if ($module_info->module === 'page')
 		{
-			return new BaseObject(-1, 'msg_not_permitted');
+			if (!$grant->can('config:*'))
+			{
+				return new BaseObject(-1, 'msg_not_permitted');
+			}
 		}
-		if ($module_info->module === 'page' && !$grant->can('config:*'))
+		elseif (!$grant->manager)
 		{
-			return new BaseObject(-1, 'msg_not_permitted');
-		}
-		if ($module_info->module === 'member')
-		{
-			return new BaseObject(-1, 'msg_not_permitted');
+			if (!isset($grant->write_document) || !$grant->write_document)
+			{
+				return new BaseObject(-1, 'msg_not_permitted');
+			}
 		}
 
 		// Set information to identify the author
