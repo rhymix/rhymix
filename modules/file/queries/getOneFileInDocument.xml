@@ -14,6 +14,7 @@
         <condition operation="equal" column="files.direct_download" var="direct_download" pipe="and" />
         <condition operation="equal" column="files.isvalid" var="isvalid" pipe="and" />
         <condition operation="equal" column="documents.document_srl" default="files.upload_target_srl" pipe="and" />
+		<condition operation="in" column="documents.status" var="statusList" pipe="and" />
     </conditions>
     <groups>
         <group column="files.upload_target_srl" />

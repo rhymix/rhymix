@@ -646,6 +646,11 @@
                 <description xml:lang="zh-TW">按照指定的順序進行排列。</description>
                 <description xml:lang="tr">En yeni yazıların listesi, teslim edilme sırasına veya değişiklik sırasına göre sıralanabilir.</description>
                 <options>
+                    <value>list_order</value>
+                    <name xml:lang="ko">문서번호 순</name>
+                    <name xml:lang="en">Article No. Order</name>
+                </options>
+                <options>
                     <value>regdate</value>
                     <name xml:lang="ko">최신 등록순</name>
                     <name xml:lang="zh-CN">最新发表顺</name>
@@ -656,11 +661,6 @@
                     <name xml:lang="ru">Порядок последних записей</name>
                     <name xml:lang="zh-TW">最新發表</name>
                     <name xml:lang="tr">En yeni gönderim sırası</name>
-                </options>
-                <options>
-                    <value>list_order</value>
-                    <name xml:lang="ko">문서번호 순</name>
-                    <name xml:lang="en">Article No. Order</name>
                 </options>
                 <options>
                     <value>update_order</value>
