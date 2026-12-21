@@ -68,6 +68,7 @@
 							<form class="remove" action="./" method="post">
 								<input type="hidden" name="module" value="admin" />
 								<input type="hidden" name="act" value="procAdminToggleFavorite" />
+								<input type="hidden" name="admin_favorite_srl" value="{$favorite->admin_favorite_srl}" />
 								<input type="hidden" name="module_name" value="{$favorite->module}" />
 								<input type="hidden" name="success_return_url" value="{getCurrentUrl()}" />
 								<button type="submit" class="x_close" title="{$lang->cmd_delete}">&times;</button>

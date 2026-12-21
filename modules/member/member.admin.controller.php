@@ -1611,7 +1611,6 @@ class MemberAdminController extends Member
 		$group_srls = $vars->group_srls;
 		foreach($group_srls as $order=>$group_srl)
 		{
-			$isInsert = false;
 			$update_args = new stdClass();
 			$update_args->title = $vars->group_titles[$order];
 			$update_args->description = $vars->descriptions[$order];
@@ -1620,16 +1619,23 @@ class MemberAdminController extends Member
 
 			if(!$update_args->title) continue;
 
-			if(is_numeric($group_srl)) {
+			if (is_numeric($group_srl))
+			{
 				$update_args->group_srl = $group_srl;
 				$output = $this->updateGroup($update_args);
 			}
-			else {
+			else
+			{
 				$update_args->group_srl = getNextSequence();
 				$output = $this->insertGroup($update_args);
 			}
+			if (!$output->toBool())
+			{
+				return $output;
+			}
 
-			if($vars->defaultGroup == $group_srl) {
+			if ($vars->defaultGroup == $group_srl)
+			{
 				$defaultGroupSrl = $update_args->group_srl;
 			}
 		}
