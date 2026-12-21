@@ -174,6 +174,12 @@ class mcontent extends WidgetHandler
 		$obj->module_srl = $args->module_srl;
 		$obj->sort_index = $args->order_target;
 		$obj->list_count = $args->list_count;
+		$obj->statusList = [1];
+		if(($args->show_secret ?? 'N') !== 'Y')
+		{
+			$obj->is_secret = 'N';
+		}
+
 		// Get model object of the comment module getCommentList() method runs
 		$oCommentModel = getModel('comment');
 		$output = $oCommentModel->getNewestCommentList($obj);
@@ -196,6 +202,8 @@ class mcontent extends WidgetHandler
 			$content_item = new mcontentItem($browser_title);
 			$content_item->adds($attribute);
 			$content_item->setTitle($title);
+			$content_item->setContent($title);
+			$content_item->add('original_content', $oComment->get('content'));
 			$content_item->setThumbnail($thumbnail);
 			$content_item->setLink($url);
 			$content_item->setDomain($domain);
@@ -222,10 +230,26 @@ class mcontent extends WidgetHandler
 		}
 		// Get a list of documents
 		$obj->module_srl = $args->module_srl;
-		$obj->sort_index = $args->order_target;
-		$obj->order_type = $args->order_type=="desc"?"asc":"desc";
 		$obj->list_count = $args->list_count;
-		$obj->statusList = array('PUBLIC');
+		$obj->sort_index = $args->order_target;
+		if($args->order_target == 'list_order' || $args->order_target == 'update_order')
+		{
+			$obj->order_type = $args->order_type=="desc"?"asc":"desc";
+		}
+		else
+		{
+			$obj->order_type = $args->order_type=="desc"?"desc":"asc";
+		}
+
+		if(($args->show_secret ?? 'N') == 'Y')
+		{
+			$obj->statusList = array('PUBLIC', 'SECRET');
+		}
+		else
+		{
+			$obj->statusList = array('PUBLIC');
+		}
+
 		$output = executeQueryArray('widgets.content.getNewestDocuments', $obj);
 		if(!$output->toBool() || !$output->data) return;
 		// If the result exists, make each document as an object
@@ -275,6 +299,14 @@ class mcontent extends WidgetHandler
 		$obj->module_srls = $obj->module_srl = $args->module_srl;
 		$obj->direct_download = 'Y';
 		$obj->isvalid = 'Y';
+		if(($args->show_secret ?? 'N') == 'Y')
+		{
+			$obj->statusList = array('PUBLIC', 'SECRET');
+		}
+		else
+		{
+			$obj->statusList = array('PUBLIC');
+		}
 		// Get categories
 		$output = executeQueryArray('widgets.content.getCategories',$obj);
 		if($output->toBool() && $output->data)

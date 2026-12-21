@@ -218,6 +218,8 @@ class content extends WidgetHandler
 			$content_item = new contentItem($browser_title);
 			$content_item->adds($attribute);
 			$content_item->setTitle($title);
+			$content_item->setContent($title);
+			$content_item->add('original_content', $oComment->get('content'));
 			$content_item->setThumbnail($thumbnail);
 			$content_item->setThumbnail($thumbnail_x2, 2);
 			$content_item->setLink($oComment->getPermanentUrl());
@@ -246,6 +248,7 @@ class content extends WidgetHandler
 		// Get a list of documents
 		$obj->module_srl = $args->module_srl ?? null;
 		$obj->category_srl = $args->category_srl ?? null;
+		$obj->list_count = $args->list_count * $args->page_count;
 		$obj->sort_index = $args->order_target ?? null;
 		if($args->order_target == 'list_order' || $args->order_target == 'update_order')
 		{
@@ -265,11 +268,11 @@ class content extends WidgetHandler
 			$obj->statusList = array('PUBLIC');
 		}
 
-		$obj->list_count = $args->list_count * $args->page_count;
 		$output = executeQueryArray('widgets.content.getNewestDocuments', $obj);
 		if(!$output->toBool() || !$output->data) return;
 		// If the result exists, make each document as an object
 		$content_items = array();
+		$document_srls = array();
 		$first_thumbnail_idx = -1;
 		if(is_array($output->data) && count($output->data))
 		{
@@ -330,6 +333,14 @@ class content extends WidgetHandler
 		$obj->module_srls = $obj->module_srl = $args->module_srl;
 		$obj->direct_download = 'Y';
 		$obj->isvalid = 'Y';
+		if(($args->show_secret ?? 'N') == 'Y')
+		{
+			$obj->statusList = array('PUBLIC', 'SECRET');
+		}
+		else
+		{
+			$obj->statusList = array('PUBLIC');
+		}
 		// Get categories
 		$output = executeQueryArray('widgets.content.getCategories',$obj);
 		if($output->toBool() && $output->data)
