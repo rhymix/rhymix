@@ -265,7 +265,7 @@ class File extends ModuleObject
 		$mid_list = ModuleModel::getMidList(new stdClass(), ['module_srl', 'module', 'page_type']);
 		foreach ($mid_list as $module)
 		{
-			if (in_array($module->module, ['admin', 'attendance', 'member']))
+			if (in_array($module->module, ['admin', 'attendance']))
 			{
 				$result[] = $module->module_srl;
 			}
