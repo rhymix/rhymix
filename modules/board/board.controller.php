@@ -518,12 +518,16 @@ class BoardController extends Board
 				throw new Rhymix\Framework\Exceptions\NotPermitted;
 			}
 		}
+		else
+		{
+			$module_info = $this->module_info;
+		}
 
 		// Fix any missing module configurations
-		BoardModel::fixModuleConfig($this->module_info);
+		BoardModel::fixModuleConfig($module_info);
 
 		// Remove disallowed Unicode symbols.
-		if ($this->module_info->filter_specialchars === 'Y')
+		if ($module_info->filter_specialchars === 'Y')
 		{
 			if (isset($obj->content))
 			{
@@ -538,14 +542,14 @@ class BoardController extends Board
 		}
 
 		// Return error if content is too large.
-		$comment_length_limit = ($this->module_info->comment_length_limit ?: 128) * 1024;
+		$comment_length_limit = ($module_info->comment_length_limit ?: 128) * 1024;
 		if (strlen($obj->content) > $comment_length_limit && !$this->grant->manager)
 		{
 			throw new Rhymix\Framework\Exception('msg_content_too_long');
 		}
 
 		// Return error if content conains excessively large data URLs.
-		$inline_data_url_limit = ($this->module_info->inline_data_url_limit ?: 64) * 1024;
+		$inline_data_url_limit = ($module_info->inline_data_url_limit ?: 64) * 1024;
 		preg_match_all('!src="\s*(data:[^,]*,[a-z0-9+/=\%\$\!._-]+)!i', (string)$obj->content, $matches);
 		foreach ($matches[1] as $match)
 		{
@@ -579,21 +583,21 @@ class BoardController extends Board
 		}
 
 		// Set secret status
-		if (empty($this->module_info->use_status))
+		if (empty($module_info->use_status))
 		{
-			$this->module_info->use_status = ['PUBLIC'];
+			$module_info->use_status = ['PUBLIC'];
 		}
-		if (!is_array($this->module_info->use_status))
+		if (!is_array($module_info->use_status))
 		{
-			$this->module_info->use_status = explode('|@|', $this->module_info->use_status);
+			$module_info->use_status = explode('|@|', $module_info->use_status);
 		}
-		if (in_array('SECRET', $this->module_info->use_status))
+		if (in_array('SECRET', $module_info->use_status))
 		{
-			$this->module_info->secret = 'Y';
+			$module_info->secret = 'Y';
 		}
 		else
 		{
-			$this->module_info->secret = 'N';
+			$module_info->secret = 'N';
 			unset($obj->is_secret);
 		}
 
@@ -612,7 +616,7 @@ class BoardController extends Board
 		if (!$comment)
 		{
 			// Update document last_update info?
-			$update_document = $this->module_info->update_order_on_comment === 'N' ? false : true;
+			$update_document = $module_info->update_order_on_comment === 'N' ? false : true;
 
 			// Check parent comment.
 			if (!empty($obj->parent_srl))
@@ -626,7 +630,7 @@ class BoardController extends Board
 				{
 					throw new Rhymix\Framework\Exceptions\NotPermitted;
 				}
-				if($parent_comment->isSecret() && $this->module_info->secret === 'Y')
+				if($parent_comment->isSecret() && $module_info->secret === 'Y')
 				{
 					$obj->is_secret = 'Y';
 				}
@@ -646,9 +650,9 @@ class BoardController extends Board
 		// UPDATE if comment_srl already exists.
 		else
 		{
-			if ($this->module_info->protect_update_comment === 'Y' && $this->grant->manager == false)
+			if ($module_info->protect_update_comment === 'Y' && $this->grant->manager == false)
 			{
-				$childs_limit = $this->module_info->protect_update_comment_limit ?? 1;
+				$childs_limit = $module_info->protect_update_comment_limit ?? 1;
 				$childs = CommentModel::getChildComments($obj->comment_srl);
 				if(count($childs) >= $childs_limit)
 				{
@@ -656,7 +660,7 @@ class BoardController extends Board
 				}
 			}
 
-			if ($this->module_info->protect_admin_content_update === 'Y')
+			if ($module_info->protect_admin_content_update === 'Y')
 			{
 				$member_info = MemberModel::getMemberInfo($comment->member_srl);
 				if($member_info->is_admin == 'Y' && $logged_info->is_admin != 'Y')
@@ -665,12 +669,12 @@ class BoardController extends Board
 				}
 			}
 
-			if ($this->module_info->protect_comment_regdate > 0 && $this->grant->manager == false)
+			if ($module_info->protect_comment_regdate > 0 && $this->grant->manager == false)
 			{
-				if($comment->get('regdate') < date('YmdHis', strtotime('-'.$this->module_info->protect_comment_regdate.' day')))
+				if($comment->get('regdate') < date('YmdHis', strtotime('-'.$module_info->protect_comment_regdate.' day')))
 				{
 					$format =  lang('msg_protect_regdate_comment');
-					$message = sprintf($format, $this->module_info->protect_comment_regdate);
+					$message = sprintf($format, $module_info->protect_comment_regdate);
 					throw new Rhymix\Framework\Exception($message);
 				}
 			}
@@ -721,13 +725,29 @@ class BoardController extends Board
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
 
+		// Check grant on actual module
+		$logged_info = Context::get('logged_info');
+		if ($comment->get('module_srl') != $this->module_srl)
+		{
+			$module_info = ModuleModel::getModuleInfoByModuleSrl($comment->get('module_srl'));
+			$grant = ModuleModel::getGrant($module_info, $logged_info);
+			if (!$grant->write_comment)
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
+		}
+		else
+		{
+			$module_info = $this->module_info;
+		}
+
 		// Fix any missing module configurations
-		BoardModel::fixModuleConfig($this->module_info);
+		BoardModel::fixModuleConfig($module_info);
 
 		$childs = null;
-		if($this->module_info->protect_delete_comment === 'Y' && $this->grant->manager == false)
+		if($module_info->protect_delete_comment === 'Y' && $this->grant->manager == false)
 		{
-			$childs_limit = $this->module_info->protect_delete_comment_limit ?? 1;
+			$childs_limit = $module_info->protect_delete_comment_limit ?? 1;
 			$childs = CommentModel::getChildComments($comment_srl);
 			if(count($childs) >= $childs_limit)
 			{
@@ -735,7 +755,7 @@ class BoardController extends Board
 			}
 		}
 
-		if ($this->module_info->protect_admin_content_delete === 'Y' && $this->user->is_admin !== 'Y')
+		if ($module_info->protect_admin_content_delete === 'Y' && $this->user->is_admin !== 'Y')
 		{
 			$member_info = MemberModel::getMemberInfo($comment->get('member_srl'));
 			if($member_info->is_admin === 'Y')
@@ -744,39 +764,39 @@ class BoardController extends Board
 			}
 		}
 
-		if($this->module_info->protect_comment_regdate > 0 && $this->grant->manager == false)
+		if($module_info->protect_comment_regdate > 0 && $this->grant->manager == false)
 		{
-			if($comment->get('regdate') < date('YmdHis', strtotime('-'.$this->module_info->protect_comment_regdate.' day')))
+			if($comment->get('regdate') < date('YmdHis', strtotime('-'.$module_info->protect_comment_regdate.' day')))
 			{
 				$format =  lang('msg_protect_regdate_comment');
-				$message = sprintf($format, $this->module_info->protect_comment_regdate);
+				$message = sprintf($format, $module_info->protect_comment_regdate);
 				throw new Rhymix\Framework\Exception($message);
 			}
 		}
 		// generate comment  controller object
 		$oCommentController = CommentController::getInstance();
-		if($this->module_info->comment_delete_message === 'yes' && $instant_delete != 'Y')
+		if($module_info->comment_delete_message === 'yes' && $instant_delete != 'Y')
 		{
 			$output = $oCommentController->updateCommentByDelete($comment, $this->grant->manager);
-			if($this->module_info->trash_use == 'Y')
+			if($module_info->trash_use == 'Y')
 			{
 				$output = $oCommentController->moveCommentToTrash($comment, true);
 			}
 		}
-		elseif(starts_with('only_comm', $this->module_info->comment_delete_message) && $instant_delete != 'Y')
+		elseif(starts_with('only_comm', $module_info->comment_delete_message) && $instant_delete != 'Y')
 		{
 			$childs = ($childs !== null) ? $childs : CommentModel::getChildComments($comment_srl);
 			if(count($childs) > 0)
 			{
 				$output = $oCommentController->updateCommentByDelete($comment, $this->grant->manager);
-				if($this->module_info->trash_use == 'Y')
+				if($module_info->trash_use == 'Y')
 				{
 					$output = $oCommentController->moveCommentToTrash($comment, true);
 				}
 			}
 			else
 			{
-				if($this->module_info->trash_use == 'Y')
+				if($module_info->trash_use == 'Y')
 				{
 					$output = $oCommentController->moveCommentToTrash($comment);
 				}
@@ -792,7 +812,7 @@ class BoardController extends Board
 		}
 		else
 		{
-			if($this->module_info->trash_use == 'Y')
+			if($module_info->trash_use == 'Y')
 			{
 				$output = $oCommentController->moveCommentToTrash($comment);
 			}
