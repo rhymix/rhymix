@@ -181,15 +181,21 @@ class mcontent extends WidgetHandler
 		}
 
 		// Get model object of the comment module getCommentList() method runs
-		$oCommentModel = getModel('comment');
-		$output = $oCommentModel->getNewestCommentList($obj);
+		$output = CommentModel::getNewestCommentList($obj);
+		if (!is_array($output) || !count($output))
+		{
+			return;
+		}
 
 		$content_items = array();
-
-		if(!count($output)) return;
-
 		foreach($output as $key => $oComment)
 		{
+			$oDocument = DocumentModel::getDocument($oComment->get('document_srl'), false, false);
+			if (!$oDocument->isExists() || ($oDocument->isSecret() && ($args->show_secret ?? 'N') !== 'Y'))
+			{
+				continue;
+			}
+
 			$attribute = $oComment->getObjectVars();
 			$title = $oComment->getSummary($args->content_cut_size);
 			$thumbnail = $oComment->getThumbnail();
