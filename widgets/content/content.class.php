@@ -193,15 +193,17 @@ class content extends WidgetHandler
 		}
 
 		// Get model object of the comment module and execute getCommentList() method
-		$oCommentModel = getModel('comment');
-		$output = $oCommentModel->getNewestCommentList($obj);
-		if(!is_array($output) || !count($output)) return;
+		$output = CommentModel::getNewestCommentList($obj);
+		if (!is_array($output) || !count($output))
+		{
+			return;
+		}
 
 		$content_items = array();
 		foreach($output as $key => $oComment)
 		{
-			$oDocument = getModel('document')->getDocument($oComment->get('document_srl'), false, false);
-			if(!$oDocument->isExists() || $oDocument->isSecret() && ($args->show_secret ?? 'N') !== 'Y')
+			$oDocument = DocumentModel::getDocument($oComment->get('document_srl'), false, false);
+			if (!$oDocument->isExists() || ($oDocument->isSecret() && ($args->show_secret ?? 'N') !== 'Y'))
 			{
 				continue;
 			}
