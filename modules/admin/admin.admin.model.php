@@ -141,7 +141,18 @@ class AdminAdminModel extends Admin
 
 	public static function isExistsFavorite($site_srl, $module)
 	{
-		return Rhymix\Modules\Admin\Models\Favorite::isFavorite(strval($module));
+		$result = new BaseObject;
+		$admin_favorite_srl = Rhymix\Modules\Admin\Models\Favorite::isFavorite((string)$module);
+		if ($admin_favorite_srl)
+		{
+			$result->add('result', true);
+			$result->add('favoriteSrl', $admin_favorite_srl);
+		}
+		else
+		{
+			$result->add('result', false);
+		}
+		return $result;
 	}
 
 	public static function getFaviconUrl($domain_srl = 0)

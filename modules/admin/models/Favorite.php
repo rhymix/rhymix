@@ -46,27 +46,17 @@ class Favorite
 	 * Check if a module is already favorite
 	 *
 	 * @param string $module
-	 * @return BaseObject
+	 * @return int
 	 */
-	public static function isFavorite(string $module): BaseObject
+	public static function isFavorite(string $module): int
 	{
 		$output = executeQuery('admin.getFavorite', ['module' => $module]);
-		if(!$output->toBool())
+		if ($output->toBool() && $output->data)
 		{
-			return $output;
+			return intval($output->data->admin_favorite_srl);
 		}
 
-		$result = new BaseObject;
-		if ($output->data)
-		{
-			$result->add('result', true);
-			$result->add('favoriteSrl', $output->data->admin_favorite_srl);
-		}
-		else
-		{
-			$result->add('result', false);
-		}
-		return $result;
+		return 0;
 	}
 
 	/**

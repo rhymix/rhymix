@@ -72,12 +72,7 @@ class AdminMenu extends Base
 			{
 				throw new TargetNotFound();
 			}
-
-			$output = FavoriteModel::isFavorite($module_name);
-			if($output->toBool())
-			{
-				$admin_favorite_srl = $output->get('favoriteSrl');
-			}
+			$admin_favorite_srl = FavoriteModel::isFavorite($module_name);
 		}
 
 		// Insert or delete.
