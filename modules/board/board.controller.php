@@ -163,8 +163,19 @@ class BoardController extends Board
 		// Update if the document already exists.
 		if($oDocument->isExists())
 		{
+			// Get actual module info
+			if ($oDocument->get('module_srl') != $this->module_info->module_srl)
+			{
+				$module_info = ModuleModel::getModuleInfoByModuleSrl($oDocument->get('module_srl'));
+				BoardModel::fixModuleConfig($module_info);
+			}
+			else
+			{
+				$module_info = $this->module_info;
+			}
+
 			// Protect admin document
-			if ($this->module_info->protect_admin_content_update === 'Y')
+			if ($module_info->protect_admin_content_update === 'Y')
 			{
 				$member_info = MemberModel::getMemberInfo($oDocument->get('member_srl'));
 				if($member_info->is_admin == 'Y' && $logged_info->is_admin != 'Y')
@@ -177,9 +188,9 @@ class BoardController extends Board
 			if($oDocument->get('status') !== DocumentModel::getConfigStatus('temp'))
 			{
 				// Protect document by comment
-				if($this->module_info->protect_content == 'Y' || $this->module_info->protect_update_content == 'Y')
+				if($module_info->protect_content == 'Y' || $module_info->protect_update_content == 'Y')
 				{
-					$comment_limit = $this->module_info->protect_update_content_limit ?? 1;
+					$comment_limit = $module_info->protect_update_content_limit ?? 1;
 					if($oDocument->get('comment_count') >= $comment_limit && !$this->grant->manager)
 					{
 						throw new Rhymix\Framework\Exception(sprintf(lang('msg_protect_update_content'), $comment_limit));
@@ -187,11 +198,11 @@ class BoardController extends Board
 				}
 
 				// Protect document by date
-				if($this->module_info->protect_document_regdate > 0 && !$this->grant->manager)
+				if($module_info->protect_document_regdate > 0 && !$this->grant->manager)
 				{
-					if($oDocument->get('regdate') < date('YmdHis', strtotime('-' . $this->module_info->protect_document_regdate . ' day')))
+					if($oDocument->get('regdate') < date('YmdHis', strtotime('-' . $module_info->protect_document_regdate . ' day')))
 					{
-						throw new Rhymix\Framework\Exception(sprintf(lang('msg_protect_regdate_document'), $this->module_info->protect_document_regdate));
+						throw new Rhymix\Framework\Exception(sprintf(lang('msg_protect_regdate_document'), $module_info->protect_document_regdate));
 					}
 				}
 
@@ -385,20 +396,29 @@ class BoardController extends Board
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
 
-		// Fix any missing module configurations
-		BoardModel::fixModuleConfig($this->module_info);
+		// Get actual module info
+		if ($oDocument->get('module_srl') != $this->module_info->module_srl)
+		{
+			$module_info = ModuleModel::getModuleInfoByModuleSrl($oDocument->get('module_srl'));
+			BoardModel::fixModuleConfig($module_info);
+		}
+		else
+		{
+			$module_info = $this->module_info;
+			BoardModel::fixModuleConfig($module_info);
+		}
 
 		// check protect content
-		if($this->module_info->protect_content == 'Y' || $this->module_info->protect_delete_content == 'Y')
+		if($module_info->protect_content == 'Y' || $module_info->protect_delete_content == 'Y')
 		{
-			$comment_limit = $this->module_info->protect_delete_content_limit ?? 1;
+			$comment_limit = $module_info->protect_delete_content_limit ?? 1;
 			if($oDocument->get('comment_count') >= $comment_limit && $this->grant->manager == false)
 			{
 				throw new Rhymix\Framework\Exception(sprintf(lang('msg_protect_delete_content'), $comment_limit));
 			}
 		}
 
-		if ($this->module_info->protect_admin_content_delete === 'Y' && $this->user->is_admin !== 'Y')
+		if ($module_info->protect_admin_content_delete === 'Y' && $this->user->is_admin !== 'Y')
 		{
 			$member_info = MemberModel::getMemberInfo($oDocument->get('member_srl'));
 			if($member_info->is_admin === 'Y')
@@ -407,18 +427,18 @@ class BoardController extends Board
 			}
 		}
 
-		if($this->module_info->protect_document_regdate > 0 && $this->grant->manager == false)
+		if($module_info->protect_document_regdate > 0 && $this->grant->manager == false)
 		{
-			if($oDocument->get('regdate') < date('YmdHis', strtotime('-'.$this->module_info->protect_document_regdate.' day')))
+			if($oDocument->get('regdate') < date('YmdHis', strtotime('-'.$module_info->protect_document_regdate.' day')))
 			{
 				$format =  lang('msg_protect_regdate_document');
-				$massage = sprintf($format, $this->module_info->protect_document_regdate);
+				$massage = sprintf($format, $module_info->protect_document_regdate);
 				throw new Rhymix\Framework\Exception($massage);
 			}
 		}
 		// generate document module controller object
 		$oDocumentController = DocumentController::getInstance();
-		if($this->module_info->trash_use == 'Y')
+		if($module_info->trash_use == 'Y')
 		{
 			$output = $oDocumentController->moveDocumentToTrash($oDocument);
 			if(!$output->toBool())
