@@ -12,5 +12,6 @@
 	</conditions>
 	<navigation>
 		<index var="sort_index" default="admin_favorite_srl" order="desc" />
+		<list_count var="list_count" default="1" />
 	</navigation>
 </query>
