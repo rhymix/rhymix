@@ -82,7 +82,7 @@ class AdminAdminController extends Admin
 	public function _insertFavorite($site_srl, $module, $type = 'module')
 	{
 		$module = (string)$module;
-		if (!Rhymix\Modules\Admin\Models\Favorite::isFavorite($module))
+		if (!Rhymix\Modules\Admin\Models\Favorite::isFavorite($module)->get('result'))
 		{
 			return Rhymix\Modules\Admin\Models\Favorite::insertFavorite($module, $type);
 		}
