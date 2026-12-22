@@ -21,58 +21,14 @@ class BoardController extends Board
 		}
 		$logged_info = Context::get('logged_info');
 
-		// Fix any missing module configurations
-		BoardModel::fixModuleConfig($this->module_info);
-
 		// setup variables
 		$obj = Context::getRequestVars();
 		$obj->module_srl = $this->module_srl;
 		$obj->commentStatus = $obj->comment_status ?? null;
 		unset($obj->extra_vars);
 
-		// Remove disallowed Unicode symbols.
-		if ($this->module_info->filter_specialchars === 'Y')
-		{
-			if (isset($obj->title))
-			{
-				$obj->title = utf8_clean($obj->title);
-			}
-			if (isset($obj->content))
-			{
-				$obj->content = utf8_clean($obj->content);
-			}
-			if (isset($obj->tags))
-			{
-				$obj->tags = utf8_clean($obj->tags);
-			}
-		}
-
-		// Return error if content is empty.
-		if (is_empty_html_content($obj->content))
-		{
-			throw new Rhymix\Framework\Exception('msg_empty_content');
-		}
-
-		// Return error if content is too large.
-		$document_length_limit = $this->module_info->document_length_limit * 1024;
-		if (strlen($obj->content) > $document_length_limit && !$this->grant->manager)
-		{
-			throw new Rhymix\Framework\Exception('msg_content_too_long');
-		}
-
-		// Return error if content conains excessively large data URLs.
-		$inline_data_url_limit = $this->module_info->inline_data_url_limit * 1024;
-		preg_match_all('!src="\s*(data:[^,]*,[a-z0-9+/=\%\$\!._-]+)!i', (string)$obj->content, $matches);
-		foreach ($matches[1] as $match)
-		{
-			if (strlen($match) > $inline_data_url_limit)
-			{
-				throw new Rhymix\Framework\Exception('msg_data_url_restricted');
-			}
-		}
-
 		// Check category
-		if (!$obj->category_srl && !$this->grant->manager && $this->module_info->allow_no_category !== 'Y')
+		if (!$obj->category_srl && !$this->grant->manager && ($this->module_info->allow_no_category ?? 'N')!== 'Y')
 		{
 			$category_list = DocumentModel::getCategoryList($this->module_srl);
 			if (count($category_list) > 0)
@@ -117,16 +73,80 @@ class BoardController extends Board
 			$obj->document_srl = getNextSequence();
 		}
 
+		// Get actual module info if the document exists
+		if($oDocument->isExists() && $oDocument->get('module_srl') != $this->module_info->module_srl)
+		{
+			$module_info = ModuleModel::getModuleInfoByModuleSrl($oDocument->get('module_srl'));
+			BoardModel::fixModuleConfig($module_info);
+		}
+		else
+		{
+			$module_info = $this->module_info;
+			BoardModel::fixModuleConfig($module_info);
+		}
+
+		// Remove disallowed Unicode symbols.
+		if ($module_info->filter_specialchars === 'Y')
+		{
+			if (isset($obj->title))
+			{
+				$obj->title = utf8_clean($obj->title);
+			}
+			if (isset($obj->content))
+			{
+				$obj->content = utf8_clean($obj->content);
+			}
+			if (isset($obj->tags))
+			{
+				$obj->tags = utf8_clean($obj->tags);
+			}
+		}
+
+		// Return error if content is empty.
+		if (is_empty_html_content($obj->content))
+		{
+			throw new Rhymix\Framework\Exception('msg_empty_content');
+		}
+
+		// Return error if content is too large.
+		$document_length_limit = $module_info->document_length_limit * 1024;
+		if (strlen($obj->content) > $document_length_limit && !$this->grant->manager)
+		{
+			throw new Rhymix\Framework\Exception('msg_content_too_long');
+		}
+
+		// Return error if content conains excessively large data URLs.
+		$inline_data_url_limit = $module_info->inline_data_url_limit * 1024;
+		preg_match_all('!src="\s*(data:[^,]*,[a-z0-9+/=\%\$\!._-]+)!i', (string)$obj->content, $matches);
+		foreach ($matches[1] as $match)
+		{
+			if (strlen($match) > $inline_data_url_limit)
+			{
+				throw new Rhymix\Framework\Exception('msg_data_url_restricted');
+			}
+		}
+
+		// Validate and sanitize nick_name
+		if ($obj->nick_name)
+		{
+			$clean_nick_name = MemberModel::getCleanNickName($obj->nick_name);
+			if (!$clean_nick_name->toBool())
+			{
+				return $clean_nick_name;
+			}
+			$obj->nick_name = $clean_nick_name->get('nick_name');
+		}
+
 		// Set secret status
-		if (empty($this->module_info->use_status))
+		if (empty($module_info->use_status))
 		{
-			$this->module_info->use_status = ['PUBLIC'];
+			$module_info->use_status = ['PUBLIC'];
 		}
-		if (!is_array($this->module_info->use_status))
+		if (!is_array($module_info->use_status))
 		{
-			$this->module_info->use_status = explode('|@|', $this->module_info->use_status);
+			$module_info->use_status = explode('|@|', $module_info->use_status);
 		}
-		if (in_array('SECRET', $this->module_info->use_status))
+		if (in_array('SECRET', $module_info->use_status))
 		{
 			if ($obj->status === 'SECRET' || (isset($obj->is_secret) && $obj->is_secret === 'Y'))
 			{
@@ -143,19 +163,8 @@ class BoardController extends Board
 		}
 		unset($obj->is_secret);
 
-		// Validate and sanitize nick_name
-		if ($obj->nick_name)
-		{
-			$clean_nick_name = MemberModel::getCleanNickName($obj->nick_name);
-			if (!$clean_nick_name->toBool())
-			{
-				return $clean_nick_name;
-			}
-			$obj->nick_name = $clean_nick_name->get('nick_name');
-		}
-
 		// Set update log
-		if($this->module_info->update_log == 'Y')
+		if($module_info->update_log == 'Y')
 		{
 			$obj->update_log_setting = 'Y';
 		}
@@ -163,17 +172,6 @@ class BoardController extends Board
 		// Update if the document already exists.
 		if($oDocument->isExists())
 		{
-			// Get actual module info
-			if ($oDocument->get('module_srl') != $this->module_info->module_srl)
-			{
-				$module_info = ModuleModel::getModuleInfoByModuleSrl($oDocument->get('module_srl'));
-				BoardModel::fixModuleConfig($module_info);
-			}
-			else
-			{
-				$module_info = $this->module_info;
-			}
-
 			// Protect admin document
 			if ($module_info->protect_admin_content_update === 'Y')
 			{
@@ -265,16 +263,16 @@ class BoardController extends Board
 				$oDocument->setGrantForSession();
 
 				// send an email to admin user
-				if (isset($this->module_info->admin_mail) && $this->module_info->admin_mail && config('mail.default_from'))
+				if (isset($module_info->admin_mail) && $module_info->admin_mail && config('mail.default_from'))
 				{
-					$browser_title = Context::replaceUserLang($this->module_info->browser_title);
+					$browser_title = Context::replaceUserLang($module_info->browser_title);
 					$mail_title = sprintf(lang('msg_document_notify_mail'), $browser_title, cut_str($obj->title, 20, '...'));
 					$mail_content = sprintf("From : <a href=\"%s\">%s</a><br/>\r\n%s", getFullUrl('', 'document_srl', $output->get('document_srl')), getFullUrl('', 'document_srl', $output->get('document_srl')), $obj->content);
 
 					$oMail = new \Rhymix\Framework\Mail();
 					$oMail->setSubject($mail_title);
 					$oMail->setBody($mail_content);
-					foreach (array_map('trim', explode(',', $this->module_info->admin_mail)) as $email_address)
+					foreach (array_map('trim', explode(',', $module_info->admin_mail)) as $email_address)
 					{
 						if ($email_address)
 						{
