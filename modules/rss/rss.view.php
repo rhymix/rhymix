@@ -7,16 +7,10 @@
  */
 class RssView extends Rss
 {
-	// Disable gzhandler
-	public $gzhandler_enable = false;
-
-	function init()
-	{
-	}
-
 	function rss($document_list = null, $rss_title = null, $add_description = null)
 	{
 		$obj = new stdClass;
+		$obj->error = false;
 		$obj->title = $rss_title;
 		$obj->description = $add_description;
 		$obj->document_list = $document_list;
@@ -45,6 +39,7 @@ class RssView extends Rss
 		if(!$obj)
 		{
 			$obj = new stdClass;
+			$obj->error = false;
 		}
 
 		$act = Context::get('act');
@@ -104,27 +99,39 @@ class RssView extends Rss
 			$target_modules = array();
 			if($is_part_feed)
 			{
-				if($module_config->open_rss != 'N')
+				if (isset($module_config->open_rss) && $module_config->open_rss !== 'N')
 				{
-					$target_modules[$module_config->module_srl] = $module_config->open_rss;
+					if (!isset($module_info->consultation) || $module_info->consultation !== 'Y')
+					{
+						$target_modules[$module_config->module_srl] = $module_config->open_rss;
+					}
 				}
 			}
 			// total feed
 			elseif($config->use_total_feed == 'Y')
 			{
-				foreach(ModuleModel::getModulePartConfigs('rss') as $module_srl => $part_config)
+				$part_configs = ModuleModel::getModulePartConfigs('rss');
+				$consultation_boards = BoardModel::getConsultationBoards();
+				foreach ($part_configs as $module_srl => $part_config)
 				{
-					if($part_config->open_rss == 'N' || $part_config->open_total_feed == 'T_N')
+					if (!isset($part_config->open_rss) || $part_config->open_rss === 'N')
 					{
 						continue;
 					}
-					$target_modules[$module_srl] = $part_config->open_rss;
+					if (!isset($part_config->open_total_feed) || $part_config->open_total_feed !== 'N')
+					{
+						continue;
+					}
+					if (!isset($consultation_boards[$module_srl]))
+					{
+						$target_modules[$module_srl] = $part_config->open_rss;
+					}
 				}
 			}
 			Context::set('target_modules', $target_modules);
 
 			// Set document list
-			$document_list = $obj->document_list;
+			$document_list = $obj->document_list ?? null;
 			if(!is_array($document_list))
 			{
 				if(!$target_modules)
