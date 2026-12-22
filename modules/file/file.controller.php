@@ -213,9 +213,6 @@ class FileController extends File
 	 */
 	function procFileIframeUpload()
 	{
-		// Basic variables setting
-		$callback = Context::get('callback');
-
 		// Validate editor_sequence and module_srl.
 		$editor_sequence = Context::get('editor_sequence');
 		$module_srl = intval($this->module_srl);
@@ -243,15 +240,19 @@ class FileController extends File
 
 		// Save the file
 		$file_info = Context::get('Filedata');
-		if (is_uploaded_file($file_info['tmp_name'])) {
+		if (is_uploaded_file($file_info['tmp_name']))
+		{
 			$output = $this->insertFile($file_info, $module_srl, $upload_target_srl, 0, false, $editor_sequence);
-			Context::set('uploaded_fileinfo',$output);
+			Context::set('uploaded_fileinfo', $output);
 			Context::set('module_srl', $module_srl);
+			Context::set('layout', 'none');
+			$this->setTemplatePath($this->module_path.'tpl');
+			$this->setTemplateFile('iframe');
 		}
-
-		Context::set('layout', 'none');
-		$this->setTemplatePath($this->module_path.'tpl');
-		$this->setTemplateFile('iframe');
+		else
+		{
+			throw new Rhymix\Framework\Exceptions\InvalidRequest(sprintf(lang('file.msg_invalid_upload_info'), 'no file uploaded'));
+		}
 	}
 
 	/**
@@ -528,26 +529,24 @@ class FileController extends File
 		// Determine download type
 		$download_type = 'attachment';
 		$mime_type = Rhymix\Framework\MIME::getTypeByFilename($filename);
-		if (starts_with('image/', $mime_type) && in_array('image', $file_config->inline_download_format))
+		if (preg_match('!^(image|audio|video)/!', $mime_type, $matches) && in_array($matches[1], $file_config->inline_download_format))
 		{
 			$download_type = 'inline';
 		}
-		if (starts_with('audio/', $mime_type) && in_array('audio', $file_config->inline_download_format))
+		elseif (preg_match('!^text/([a-z]+)!', $mime_type, $matches) && in_array('text', $file_config->inline_download_format))
+		{
+			if (!in_array($matches[1], ['html', 'xml', 'javascript']))
+			{
+				$mime_type = 'text/plain';
+				$download_type = 'inline';
+			}
+		}
+		elseif ($mime_type === 'application/pdf' && in_array('pdf', $file_config->inline_download_format))
 		{
 			$download_type = 'inline';
 		}
-		if (starts_with('video/', $mime_type) && in_array('video', $file_config->inline_download_format))
-		{
-			$download_type = 'inline';
-		}
-		if (starts_with('text/', $mime_type) && ($mime_type !== 'text/html') && in_array('text', $file_config->inline_download_format))
-		{
-			$download_type = 'inline';
-		}
-		if ($mime_type === 'application/pdf' && in_array('pdf', $file_config->inline_download_format))
-		{
-			$download_type = 'inline';
-		}
+
+		// Force download
 		if ($mime_type === 'image/svg+xml' || Context::get('force_download') === 'Y')
 		{
 			$download_type = 'attachment';
@@ -556,9 +555,14 @@ class FileController extends File
 		// Clear buffer
 		while(ob_get_level()) ob_end_clean();
 
-		// Set filename headers
+		// Set type and filename headers
 		header('Content-Type: ' . $mime_type);
 		header('Content-Disposition: ' . $download_type . $filename_param);
+		header('X-Content-Type-Options: nosniff');
+		if ($download_type === 'inline')
+		{
+			header('Content-Security-Policy: sandbox');
+		}
 
 		// Set cache headers
 		header('Cache-Control: private; max-age=3600');
@@ -945,6 +949,26 @@ class FileController extends File
 			elseif($config->allowed_extensions && !in_array($file_info['extension'], $config->allowed_extensions))
 			{
 				throw new Rhymix\Framework\Exception('msg_not_allowed_filetype');
+			}
+
+			if (!isset($config->blocked_filetypes))
+			{
+				$config->blocked_filetypes = self::getDefaultBlockedFiletypes();
+			}
+			if (!isset($config->blocked_modules))
+			{
+				$config->blocked_modules = [];
+			}
+			foreach (\File::DANGEROUS_FILETYPES as $dangerous_filetype => $regexp)
+			{
+				if (preg_match($regexp, $file_info['extension']) && in_array($dangerous_filetype, $config->blocked_filetypes))
+				{
+					throw new Rhymix\Framework\Exception('msg_not_allowed_filetype');
+				}
+			}
+			if (in_array($module_srl, $config->blocked_modules))
+			{
+				throw new Rhymix\Framework\Exception('msg_not_allowed_upload_in_module');
 			}
 		}
 

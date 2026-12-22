@@ -64,22 +64,21 @@ class AdminMenu extends Base
 	public function procAdminToggleFavorite()
 	{
 		// Check if favorite exists.
+		$admin_favorite_srl = Context::get('admin_favorite_srl');
 		$module_name = Context::get('module_name');
-		if (!$module_name)
+		if (!$admin_favorite_srl)
 		{
-			throw new TargetNotFound();
-		}
-		$output = FavoriteModel::isFavorite($module_name);
-		if(!$output->toBool())
-		{
-			return $output;
+			if (!$module_name)
+			{
+				throw new TargetNotFound();
+			}
+			$admin_favorite_srl = FavoriteModel::isFavorite($module_name);
 		}
 
 		// Insert or delete.
-		if($output->get('result') && $output->get('favoriteSrl'))
+		if($admin_favorite_srl)
 		{
-			$favorite_srl = $output->get('favoriteSrl');
-			$output = FavoriteModel::deleteFavorite($favorite_srl);
+			$output = FavoriteModel::deleteFavorite($admin_favorite_srl);
 			$result = 'off';
 		}
 		else

@@ -40,13 +40,13 @@ class FileContentFilter
 		// Check the first 4KB of the file for possible XML content.
 		$fp = fopen($file, 'rb');
 		$first4kb = fread($fp, 4096);
-		$is_xml = preg_match('/<(?:\?xml|!DOCTYPE|html|head|body|meta|script|svg)\b/i', $first4kb);
+		$is_xml = preg_match('/(<(?:\?xml|!DOCTYPE|html|head|body|meta)|(?::)?(?:script|iframe|object|embed|svg))\b/i', $first4kb);
 
 		// Exclude HWPX and PNG files from XML checks, because they often trigger false positives.
 		$skip_xml = preg_match('/^(hwpx)$/', $ext) || strtoupper(bin2hex(substr($first4kb, 0, 8))) === '89504E470D0A1A0A';
 
 		// Check SVG files.
-		if (($ext === 'svg' || $is_xml) && !$skip_xml && !self::_checkSVG($fp, 0, $filesize, $ext))
+		if (($ext === 'svg' || $is_xml) && !$skip_xml && !self::_checkSVG($fp, 0, $filesize))
 		{
 			fclose($fp);
 			return false;
@@ -104,10 +104,9 @@ class FileContentFilter
 	 * @param resource $fp
 	 * @param int $from
 	 * @param int $to
-	 * @param string $ext
 	 * @return bool
 	 */
-	protected static function _checkSVG($fp, $from, $to, $ext)
+	protected static function _checkSVG($fp, $from, $to)
 	{
 		if (self::_matchStream('/(?:<|&lt;|:)(?:script|iframe|foreignObject|object|embed|handler)|javascript:|(?:\s|:)href\s*=\s*"(?!data:)/i', $fp, $from, $to))
 		{
@@ -150,6 +149,10 @@ class FileContentFilter
 	protected static function _checkHTML($fp, $from, $to)
 	{
 		if (self::_matchStream('/<\?(?!xml\b)|<!--#(?:include|exec|echo|config|fsize|flastmod|printenv)\b/i', $fp, $from, $to))
+		{
+			return false;
+		}
+		if (self::_matchStream('/[<:](?:script|iframe|object|embed)/i', $fp, $from, $to))
 		{
 			return false;
 		}

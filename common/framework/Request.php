@@ -89,13 +89,37 @@ class Request
 	public function get(string $name, string $type = '')
 	{
 		$value = $this->args[$name] ?? null;
+		if (str_ends_with($type, '[]') && !is_array($value))
+		{
+			$value = (string)$value;
+			$value = $value === '' ? [] : array_map('trim', preg_split('/(?:,|\|@\|)/', $value));
+		}
+		elseif ($type !== '' && !str_ends_with($type, '[]') && is_array($value))
+		{
+			$value = implode(',', $value);
+		}
+
 		switch ($type)
 		{
-			case 'int': $value = (int)$value; break;
-			case 'float': $value = (float)$value; break;
-			case 'bool': $value = tobool($value); break;
+			case 'int':
+				return (int)$value;
+			case 'float':
+				return (float)$value;
+			case 'bool':
+				return tobool($value);
+			case 'string':
+				return (string)$value;
+			case 'int[]':
+				return array_map('intval', $value);
+			case 'float[]':
+				return array_map('floatval', $value);
+			case 'bool[]':
+				return array_map('tobool', $value);
+			case 'string[]':
+				return array_map('strval', $value);
+			default:
+				return $value;
 		}
-		return $value;
 	}
 
 	/**

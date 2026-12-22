@@ -213,6 +213,9 @@ class FileAdminController extends File
 		// Update configuration
 		$config = getModel('module')->getModuleConfig('file') ?: new stdClass;
 		$config->save_changelog = Context::get('save_changelog') === 'Y' ? 'Y' : 'N';
+		$config->blocked_filetypes = Context::get('blocked_filetypes') ?: [];
+		$config->blocked_modules = Context::get('blocked_modules') ?: [];
+		unset($config->allow_dangerous_filetypes);
 
 		// Save and redirect
 		$output = getController('module')->insertModuleConfig('file', $config);

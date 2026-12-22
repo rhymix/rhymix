@@ -35,7 +35,7 @@ class integration_searchModel extends module
 			$module_srls_list = $module_srls_list ? explode(',', $module_srls_list) : array();
 		}
 		$module_srls_list = array_map('intval', $module_srls_list);
-		$accessible_modules = getModel('module')->getAccessibleModuleList();
+		$accessible_modules = ModuleModel::getAccessibleModuleList();
 
 		$args = new stdClass();
 		if($target == 'exclude')
@@ -93,7 +93,7 @@ class integration_searchModel extends module
 			$module_srls_list = $module_srls_list ? explode(',', $module_srls_list) : array();
 		}
 		$module_srls_list = array_map('intval', $module_srls_list);
-		$accessible_modules = array_keys(getModel('module')->getAccessibleModuleList());
+		$accessible_modules = array_keys(ModuleModel::getAccessibleModuleList());
 
 		$args = new stdClass();
 		if($target == 'exclude')
@@ -144,7 +144,8 @@ class integration_searchModel extends module
 		{
 			$module_srls_list = $module_srls_list ? explode(',', $module_srls_list) : array();
 		}
-		$accessible_modules = array_keys(getModel('module')->getAccessibleModuleList());
+		$module_srls_list = array_map('intval', $module_srls_list);
+		$accessible_modules = array_keys(ModuleModel::getAccessibleModuleList());
 
 		$args = new stdClass();
 		if($target == 'exclude')
@@ -173,10 +174,14 @@ class integration_searchModel extends module
 		// Get a list of files
 		$oFileAdminModel = FileAdminModel::getInstance();
 		$output = $oFileAdminModel->getFileList($args);
-		if(!$output->toBool() || !$output->data) return $output;
+		if (!$output->toBool() || !$output->data)
+		{
+			return $output;
+		}
 
 		$list = array();
-		foreach($output->data as $key => $val)
+		$target_srl_list = array();
+		foreach ($output->data as $val)
 		{
 			$obj = new \Rhymix\Modules\Integration_Search\Models\FileSearchResult;
 			$obj->file_srl = $val->file_srl;
@@ -206,40 +211,32 @@ class integration_searchModel extends module
 			}
 
 			$list[] = $obj;
-			$target_list[] = $val->upload_target_srl;
+			$target_srl_list[] = $val->upload_target_srl;
 		}
+
+		$targets = [];
+		$document_list = DocumentModel::getDocuments($target_srl_list);
+		$comment_list = CommentModel::getComments($target_srl_list);
+		foreach ($document_list ?: [] as $val)
+		{
+			$targets[$val->document_srl] = $val;
+		}
+		foreach ($comment_list ?: [] as $val)
+		{
+			$targets[$val->comment_srl] = $val;
+		}
+		foreach ($list as $k => $v)
+		{
+			if (isset($targets[$v->target_srl]))
+			{
+				$target = $targets[$v->target_srl];
+				$v->url = $target->getPermanentUrl();
+				$v->regdate = $target->getRegdate("Y-m-d H:i");
+				$v->nick_name = $target->getNickName();
+			}
+		}
+
 		$output->data = $list;
-
-		$oDocumentModel = getModel('document');
-		$document_list = $oDocumentModel->getDocuments($target_list);
-		if($document_list) foreach($document_list as $key => $val)
-		{
-			foreach($output->data as $k => $v)
-			{
-				if($v->target_srl== $val->document_srl)
-				{
-					$output->data[$k]->url = $val->getPermanentUrl();
-					$output->data[$k]->regdate = $val->getRegdate("Y-m-d H:i");
-					$output->data[$k]->nick_name = $val->getNickName();
-				}
-			}
-		}
-
-		$oCommentModel = getModel('comment');
-		$comment_list = $oCommentModel->getComments($target_list);
-		if($comment_list) foreach($comment_list as $key => $val)
-		{
-			foreach($output->data as $k => $v)
-			{
-				if($v->target_srl== $val->comment_srl)
-				{
-					$output->data[$k]->url = $val->getPermanentUrl();
-					$output->data[$k]->regdate = $val->getRegdate("Y-m-d H:i");
-					$output->data[$k]->nick_name = $val->getNickName();
-				}
-			}
-		}
-
 		return $output;
 	}
 

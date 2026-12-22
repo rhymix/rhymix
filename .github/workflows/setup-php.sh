@@ -1,7 +1,10 @@
 #!/bin/bash
 
 # Based on https://github.com/nanasess/setup-php
-sudo add-apt-repository -y ppa:ondrej/php
+sudo curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb
+sudo dpkg -i /tmp/debsuryorg-archive-keyring.deb
+echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ noble main" | sudo tee /etc/apt/sources.list.d/php.list
+sudo apt update
 
 # Install all required packages
 sudo apt -y -m install \

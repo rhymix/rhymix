@@ -4,6 +4,7 @@ namespace Rhymix\Modules\Module\Models;
 
 use Rhymix\Framework\Cache;
 use Rhymix\Framework\Exceptions\DBError;
+use BoardModel;
 use Context;
 
 #[\AllowDynamicProperties]
@@ -336,11 +337,12 @@ class Permission
 	 */
 	public static function listModulesAccessibleBy(object $member_info): array
 	{
-		$result = Cache::get(sprintf('site_and_module:accessible_modules:%d', $member_info->member_srl));
+		$result = Cache::get(sprintf('site_and_module:accessible_modules2:%d', $member_info->member_srl));
 		if ($result === null)
 		{
 			$result = [];
 			$module_list = ModuleInfo::getModuleInstanceList();
+			$consultation_boards = BoardModel::getConsultationBoards();
 			foreach ($module_list as $module_info)
 			{
 				$grant = self::get($module_info, $member_info);
@@ -356,11 +358,18 @@ class Permission
 				{
 					continue;
 				}
+				if ($member_info->is_admin !== 'Y')
+				{
+					if (isset($consultation_boards[$module_info->module_srl]))
+					{
+						continue;
+					}
+				}
 				$result[$module_info->module_srl] = $module_info;
 			}
 			ksort($result);
 
-			Cache::set(sprintf('site_and_module:accessible_modules:%d', $member_info->member_srl), $result);
+			Cache::set(sprintf('site_and_module:accessible_modules2:%d', $member_info->member_srl), $result);
 		}
 
 		return $result;

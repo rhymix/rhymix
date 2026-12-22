@@ -127,6 +127,11 @@ class Notification extends Base
 			}
 			$mail_driver_config[$conf_name] = $conf_value;
 		}
+		foreach ($mail_drivers[$mail_driver]['optional'] as $conf_name)
+		{
+			$conf_value = $vars->{'mail_' . $mail_driver . '_' . $conf_name} ?? null;
+			$mail_driver_config[$conf_name] = $conf_value;
+		}
 
 		// Validate the SMS driver.
 		$sms_drivers = SMS::getSupportedDrivers();

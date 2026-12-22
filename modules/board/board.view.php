@@ -13,6 +13,7 @@ class BoardView extends Board
 	 */
 	public $listConfig = [];
 	public $columnList = [];
+	public $searchableList = [];
 
 	/**
 	 * @brief initialization
@@ -149,33 +150,8 @@ class BoardView extends Board
 		 */
 		$this->dispBoardCategoryList();
 
-		/**
-		 * display the search options on the screen
-		 * add extra vaiables to the search options
-		 */
-		// use search options on the template (the search options key has been declared, based on the language selected)
-		foreach($this->search_option as $opt) $search_option[$opt] = lang($opt);
-		$extra_keys = Context::get('extra_keys');
-		if($extra_keys)
-		{
-			foreach($extra_keys as $key => $val)
-			{
-				if($val->search == 'Y') $search_option['extra_vars'.$val->idx] = $val->name;
-			}
-		}
-		// remove a search option that is not public in member config
-		$memberConfig = ModuleModel::getModuleConfig('member');
-		foreach($memberConfig->signupForm as $signupFormElement)
-		{
-			if(in_array($signupFormElement->title, $search_option))
-			{
-				if($signupFormElement->isPublic == 'N')
-				{
-					unset($search_option[$signupFormElement->name]);
-				}
-			}
-		}
-		Context::set('search_option', $search_option);
+		$this->searchableList = $this->_makeSearchableColumnList();
+		Context::set('search_option', $this->searchableList);
 
 		$statusNameList = $this->_getStatusNameList();
 		if(count($statusNameList) > 0)
@@ -222,9 +198,6 @@ class BoardView extends Board
 		 * add javascript filters
 		 */
 		Context::addJsFilter($this->module_path.'tpl/filter', 'search.xml');
-
-		$oSecurity = new Security();
-		$oSecurity->encodeHTML('search_option.');
 
 		// setup the tmeplate file
 		$this->setTemplateFile('list');
@@ -570,8 +543,12 @@ class BoardView extends Board
 			$args->search_keyword = (string)Context::get('search_keyword');
 
 			// Remove unsupported search target
-			$search_option = Context::get('search_option') ?: $this->search_option;
-			if ($args->search_target !== '' && !isset($search_option[$args->search_target]))
+			if (!count($this->searchableList))
+			{
+				$this->searchableList = $this->_makeSearchableColumnList();
+				Context::set('search_option', $this->searchableList);
+			}
+			if ($args->search_target !== '' && !isset($this->searchableList[$args->search_target]))
 			{
 				$args->search_target = '';
 				$args->search_keyword = '';
@@ -794,6 +771,38 @@ class BoardView extends Board
 		{
 			$this->columnList[$no] = 'documents.' . $value;
 		}
+	}
+
+	protected function _makeSearchableColumnList()
+	{
+		// Default list
+		$result = [];
+		foreach ($this->search_option as $opt)
+		{
+			$result[$opt] = escape(lang($opt), false);
+		}
+
+		// Extra keys
+		$extra_keys = Context::get('extra_keys');
+		foreach ($extra_keys ?: [] as $val)
+		{
+			if (is_object($val) && isset($val->search) && $val->search === 'Y')
+			{
+				$result['extra_vars' . $val->idx] = escape($val->name, false);
+			}
+		}
+
+		// Remove member columns that are not public
+		$memberConfig = ModuleModel::getModuleConfig('member');
+		foreach ($memberConfig->signupForm as $signupFormElement)
+		{
+			if (isset($result[$signupFormElement->name]) && $signupFormElement->isPublic !== 'Y')
+			{
+				unset($result[$signupFormElement->name]);
+			}
+		}
+
+		return $result;
 	}
 
 	/**

@@ -30,6 +30,13 @@ interface MailInterface
 	public static function getRequiredConfig();
 
 	/**
+	 * Get the list of optional configuration fields.
+	 *
+	 * @return array
+	 */
+	public static function getOptionalConfig();
+
+	/**
 	 * Get the list of API types supported by this mail driver.
 	 *
 	 * @return array

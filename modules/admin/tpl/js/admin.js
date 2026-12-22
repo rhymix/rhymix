@@ -1616,7 +1616,9 @@ jQuery(function($){
 			$g11n_search.find('.set').append('<i class="x_icon-chevron-down"></i>').click(function(){
 				var $this = $(this);
 				var lang_code = $this.data('lang_code');
-				var is_noescape = $this.parents('.x_modal').data('anchor').data('is_noescape') || false;
+				var parent_modal = $this.parents('.x_modal');
+				var parent_anchor = parent_modal.length ? parent_modal.data('anchor') : null;
+				var is_noescape = parent_anchor ? (parent_anchor.data('is_noescape') || false) : false;
 
 				g11n_search_save_confirm();
 

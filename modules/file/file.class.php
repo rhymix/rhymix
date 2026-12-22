@@ -7,6 +7,17 @@
 class File extends ModuleObject
 {
 	/**
+	 * File types prohibited by default
+	 */
+	const DANGEROUS_FILETYPES = [
+		'php' => '/^(phar|php[0-9s]?)$/',
+		'html' => '/^[a-z]?html?$/',
+		'xml' => '/^(xml|xsl)$/',
+		'css' => '/^(s?css|less)$/',
+		'js' => '/^[jt]sx?$/',
+	];
+
+	/**
 	 * Implement if additional tasks are necessary when installing
 	 *
 	 * @return Object
@@ -16,6 +27,7 @@ class File extends ModuleObject
 		// Generate a directory for the file module
 		FileHandler::makeDir('./files/attach/images');
 		FileHandler::makeDir('./files/attach/binaries');
+		FileHandler::makeDir('./files/attach/chunks');
 	}
 
 	/**
@@ -99,6 +111,27 @@ class File extends ModuleObject
 			return true;
 		}
 		elseif ($table->indexExists('idx_list_order'))
+		{
+			return true;
+		}
+
+		// Check guard files
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/binaries/.htaccess'))
+		{
+			return true;
+		}
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/images/.htaccess'))
+		{
+			return true;
+		}
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/chunks/.htaccess'))
+		{
+			return true;
+		}
+
+		// Check config
+		$config = ModuleModel::getModuleConfig('file');
+		if (!isset($config->blocked_filetypes) || !isset($config->blocked_modules))
 		{
 			return true;
 		}
@@ -193,5 +226,91 @@ class File extends ModuleObject
 
 		// Apply changes
 		$table->applyChanges();
+
+		// Check guard files
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/binaries/.htaccess'))
+		{
+			Rhymix\Framework\Storage::write(\RX_BASEDIR . 'files/attach/binaries/.htaccess', implode("\n", [
+				'<IfModule mod_headers.c>',
+				'  Header always set Content-Type "application/octet-stream"',
+				'  Header always set Content-Disposition "attachment"',
+				'  Header always set X-Content-Type-Options "nosniff"',
+				'</IfModule>'
+			]) . "\n");
+		}
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/images/.htaccess'))
+		{
+			Rhymix\Framework\Storage::write(\RX_BASEDIR . 'files/attach/images/.htaccess', implode("\n", [
+				'<IfModule mod_headers.c>',
+				'  Header always set X-Content-Type-Options "nosniff"',
+				'</IfModule>'
+			]) . "\n");
+		}
+		if (!Rhymix\Framework\Storage::exists(\RX_BASEDIR . 'files/attach/chunks/.htaccess'))
+		{
+			Rhymix\Framework\Storage::write(\RX_BASEDIR . 'files/attach/chunks/.htaccess', implode("\n", [
+				'<IfModule mod_authz_core.c>',
+				'  Require all denied',
+				'</IfModule>'
+			]) . "\n");
+		}
+
+		// Check config
+		$config = FileModel::getFileConfig();
+		$config_changed = false;
+		if (!isset($config->blocked_filetypes))
+		{
+			$config->blocked_filetypes = self::getDefaultBlockedFiletypes();
+			$config_changed = true;
+		}
+		if (!isset($config->blocked_modules))
+		{
+			$config->blocked_modules = self::getDefaultBlockedModules();
+			$config_changed = true;
+		}
+		if ($config_changed)
+		{
+			ModuleController::getInstance()->insertModuleConfig('file', $config);
+		}
+	}
+
+	/**
+	 * Generate default list of blocked file types
+	 *
+	 * @return array
+	 */
+	public static function getDefaultBlockedFiletypes()
+	{
+		return array_keys(\File::DANGEROUS_FILETYPES);
+	}
+
+	/**
+	 * Generate default list of blocked modules
+	 *
+	 * @return array
+	 */
+	public static function getDefaultBlockedModules()
+	{
+		$result = [];
+		$mid_list = ModuleModel::getMidList(new stdClass(), ['module_srl', 'module', 'page_type']);
+		foreach ($mid_list as $module)
+		{
+			if (in_array($module->module, ['admin', 'attendance']))
+			{
+				$result[] = $module->module_srl;
+			}
+			elseif ($module->module === 'page')
+			{
+				$extra_vars = ModuleModel::getModuleExtraVars($module->module_srl);
+				foreach ($extra_vars as $extra_var)
+				{
+					if (isset($extra_var->page_type) && $extra_var->page_type === 'OUTSIDE')
+					{
+						$result[] = $module->module_srl;
+					}
+				}
+			}
+		}
+		return $result;
 	}
 }
