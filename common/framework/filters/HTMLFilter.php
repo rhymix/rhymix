@@ -6,6 +6,8 @@ use Rhymix\Framework\Config;
 use Rhymix\Framework\Security;
 use Rhymix\Framework\Storage;
 use Rhymix\Framework\URL;
+use Rhymix\Framework\Helpers\HTMLFilterAttrHelper;
+use Rhymix\Framework\Helpers\HTMLFilterUriHelper;
 
 /**
  * The HTML filter class.
@@ -27,31 +29,31 @@ class HTMLFilter
 	 * Default permissions for iframes.
 	 */
 	protected static $_iframe_permissions = array(
-		'accelerometer' => true,
-		'autoplay' => true,
-		'clipboard-write' => true,
-		'encrypted-media' => true,
-		'fullscreen' => true,
-		'gyroscope' => true,
-		'picture-in-picture' => true,
-		'screen-wake-lock' => true,
-		'web-share' => true,
+		'accelerometer',
+		'autoplay',
+		'clipboard-write',
+		'encrypted-media',
+		'fullscreen',
+		'gyroscope',
+		'picture-in-picture',
+		'screen-wake-lock',
+		'web-share',
 	);
 
 	/**
 	 * Sandbox values for iframes.
 	 */
 	protected static $_iframe_sandbox = array(
-		'allow-downloads' => true,
-		'allow-forms' => true,
-		'allow-modals' => true,
-		'allow-orientation-lock' => true,
-		'allow-pointer-lock' => true,
-		'allow-popups' => true,
-		'allow-presentation' => true,
-		'allow-same-origin' => true,
-		'allow-scripts' => true,
-		'allow-top-navigation' => true,
+		'allow-downloads',
+		'allow-forms',
+		'allow-modals',
+		'allow-orientation-lock',
+		'allow-pointer-lock',
+		'allow-popups',
+		'allow-presentation',
+		'allow-same-origin',
+		'allow-scripts',
+		'allow-top-navigation',
 	);
 
 	/**
@@ -246,6 +248,8 @@ class HTMLFilter
 			$config->set('URI.SafeIframeRegexp', MediaFilter::getWhitelistRegex());
 
 			// Set the serializer path.
+			$config->set('URI.DefinitionID', 'rhymix');
+			$config->set('URI.DefinitionRev', 2);
 			$config->set('Cache.SerializerPath', \RX_BASEDIR . 'files/cache/htmlpurifier');
 			Storage::createDirectory(\RX_BASEDIR . 'files/cache/htmlpurifier');
 
@@ -349,11 +353,11 @@ class HTMLFilter
 		$def->addAttribute('img', 'srcset', 'Text');
 		$def->addAttribute('img', 'loading', 'Enum#eager,lazy');
 		$def->addAttribute('img', 'fetchpriority', 'Enum#high,low,auto');
-		$def->addAttribute('iframe', 'allow', 'Text');
 		$def->addAttribute('iframe', 'allowfullscreen', 'Bool');
 		$def->addAttribute('iframe', 'loading', 'Enum#eager,lazy');
 		$def->addAttribute('iframe', 'referrerpolicy', 'Enum#no-referrer,no-referrer-when-downgrade,origin,origin-when-cross-origin,same-origin,strict-origin,strict-origin-when-cross-origin,unsafe-url');
-		$def->addAttribute('iframe', 'sandbox', 'Text');
+		$def->addAttribute('iframe', 'allow', new HTMLFilterAttrHelper('SemicolonDelimitedList', self::$_iframe_permissions));
+		$def->addAttribute('iframe', 'sandbox', new HTMLFilterAttrHelper('SpaceDelimitedList', self::$_iframe_sandbox));
 
 		// Support contenteditable="false" (#1710)
 		$def->addAttribute('div', 'contenteditable', 'Enum#false');
@@ -362,8 +366,8 @@ class HTMLFilter
 		$def->addAttribute('img', 'data-file-srl', 'Number');
 		$def->addAttribute('video', 'data-file-srl', 'Number');
 		$def->addAttribute('audio', 'data-file-srl', 'Number');
-		$def->addAttribute('img', 'editor_component', 'Text');
-		$def->addAttribute('div', 'editor_component', 'Text');
+		$def->addAttribute('img', 'editor_component', new HTMLFilterAttrHelper('Word'));
+		$def->addAttribute('div', 'editor_component', new HTMLFilterAttrHelper('Word'));
 		$def->addAttribute('img', 'rx_editcomp_sequence', 'Number');
 		$def->addAttribute('div', 'rx_editcomp_sequence', 'Number');
 
@@ -371,6 +375,12 @@ class HTMLFilter
 		foreach (self::$_data_allowed as $tag)
 		{
 			$def->addAttribute($tag, 'rx_data_sequence', 'Number');
+		}
+
+		// Attach custom URI filter.
+		if ($uridef = $config->maybeGetRawURIDefinition())
+		{
+			$uridef->addFilter(new HTMLFilterUriHelper(), $config);
 		}
 	}
 
@@ -577,62 +587,6 @@ class HTMLFilter
 			return htmlspecialchars($matches[0], ENT_QUOTES, 'UTF-8');
 		}, $content);
 
-		// Remove "allow" attributes that should not be allowed.
-		$content = preg_replace_callback('!(?<=\s)allow="([^"<>]*?)"!i', function($matches) {
-			$result = [];
-			foreach (array_map('trim', explode(';', $matches[1])) as $value)
-			{
-				if (isset(self::$_iframe_permissions[$value]))
-				{
-					$result[] = $value;
-				}
-			}
-			return 'allow="' . implode('; ', $result) . '"';
-		}, $content);
-
-		// Remove "sandbox" attributes that should not be allowed.
-		$content = preg_replace_callback('!(?<=\s)sandbox="([^"<>]*?)"!i', function($matches) {
-			$result = [];
-			foreach (array_map('trim', preg_split('/\s+/', $matches[1])) as $value)
-			{
-				if (isset(self::$_iframe_sandbox[$value]))
-				{
-					$result[] = $value;
-				}
-			}
-			return 'sandbox="' . implode(' ', $result) . '"';
-		}, $content);
-
-		// Remove object and embed URLs that are not allowed.
-		$whitelist = MediaFilter::getWhitelistRegex();
-		$content = preg_replace_callback('!<(object|embed|param|audio|video|source|track)([^>]+)>!i', function($matches) use($whitelist) {
-			return preg_replace_callback('!([a-zA-Z0-9_-]+)="([^"]+)"!', function($attr) use($whitelist) {
-				if (in_array($attr[1], array('data', 'src', 'href', 'url', 'movie', 'source')))
-				{
-					$url = trim(htmlspecialchars_decode($attr[2]));
-					if (preg_match('!^(https?:)?//!i', $url) && !preg_match($whitelist, $url))
-					{
-						return $attr[1] . '=""';
-					}
-				}
-				return $attr[0];
-			}, $matches[0]);
-		}, $content);
-
-		// Remove link URLs that may be CSRF attempts.
-		$content = preg_replace_callback('!\b(src|href|data|value)="([^"]+)"!i', function($matches) use($allow_acts, $deny_acts) {
-			$url = preg_replace('!\s+!', '', htmlspecialchars_decode(rawurldecode($matches[2])));
-			if (preg_match('!\bact=((disp|proc)[^&]+)!i', $url, $urlmatches))
-			{
-				$act = $urlmatches[1];
-				if (!in_array($act, $allow_acts) && (in_array($act, $deny_acts) || $urlmatches[2] === 'proc'))
-				{
-					return $matches[1] . '=""';
-				}
-			}
-			return $matches[0];
-		}, $content);
-
 		// Restore editor component properties.
 		if ($allow_editor_components)
 		{
@@ -647,7 +601,7 @@ class HTMLFilter
 		$content = self::_decodeDataAttributes($content, $extra_attrs);
 
 		// Remove any remaining editor component and data-* artifacts.
-		$content = preg_replace('!\s+(?:rx_editcomp_sequence|rx_data_sequence|rx_encoded_properties|rx_encoded_datas)\s*=\s*\S+!i', '', $content);
+		$content = preg_replace('!\s+(?:rx_editcomp_sequence|rx_data_sequence|rx_encoded_properties|rx_encoded_datas)="[^"]+"!i', '', $content);
 
 		// Always remove widget attributes (no configuration)
 		$content = preg_replace_callback('!<(?:div|img)\b[^>]*>!i', function($match) {

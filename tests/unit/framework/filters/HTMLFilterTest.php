@@ -42,20 +42,20 @@ class HTMLFilterTest extends \Codeception\Test\Unit
 			),
 			// issue #1813 https://github.com/xpressengine/xe-core/issues/1813
 			array(
-				'<img src="?act=dispLayoutPreview" alt="dummy" />',
-				'<img src="" alt="dummy" />'
+				'<p><img src="?act=dispLayoutPreview" alt="dummy" /></p>',
+				'<p></p>'
 			),
 			array(
-				'<img src="?act =dispLayoutPreview" alt="dummy" />',
-				'<img src="" alt="dummy" />'
+				'<p><img src="?act =dispLayoutPreview" alt="dummy" /></p>',
+				'<p></p>'
 			),
 			array(
-				"<img src=\"?act\n=dispLayoutPreview\" alt=\"dummy\" />",
-				'<img src="" alt="dummy" />'
+				"<p><img src=\"?act\n=dispLayoutPreview\" alt=\"dummy\" /></p>",
+				'<p></p>'
 			),
 			array(
-				"<img src=\"?pam=act&a\nct  =\r\n\tdispLayoutPreview\" alt=\"dummy\" />",
-				'<img src="" alt="dummy" />'
+				"<p><img src=\"?pam=act&a\nct  =\r\n\tdispLayoutPreview\" alt=\"dummy\" /></p>",
+				'<p></p>'
 			)
 		);
 
@@ -135,7 +135,7 @@ class HTMLFilterTest extends \Codeception\Test\Unit
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<iframe src="https://www.youtube.com/" loading="invalid" sandbox=" "></iframe>';
-		$target = '<iframe src="https://www.youtube.com/" sandbox=""></iframe>';
+		$target = '<iframe src="https://www.youtube.com/"></iframe>';
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<object type="application/x-shockwave-flash" width="640px" height="360px" align="middle" classid="clsid:d27cdb6e-ae6d-11cf-96b8-444553540000" codebase="http://fpdownload.macromedia.com/pub/shockwave/cabs/flash/swflash.cab#version=10,3,0,0">' .
@@ -163,7 +163,7 @@ class HTMLFilterTest extends \Codeception\Test\Unit
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<audio src="https://www-youtube.com/whatever"></audio>';
-		$target = '<audio src=""></audio>';
+		$target = '<audio></audio>';
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<video width="320" height="240"><source src="http://player.vimeo.com/something" type="video/mp4" /></video>';
@@ -171,7 +171,7 @@ class HTMLFilterTest extends \Codeception\Test\Unit
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<video width="320" height="240"><source src="http://wrong-site.net/" type="video/mp4" /></video>';
-		$target = '<video width="320" height="240"><source src="" type="video/mp4" /></video>';
+		$target = '<video width="320" height="240"><source type="video/mp4" /></video>';
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 	}
 
