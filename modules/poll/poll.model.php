@@ -102,8 +102,10 @@ class PollModel extends Poll
 		$args = new stdClass;
 		$poll_srl = Context::get('poll_srl');
 		$poll_item = intval(Context::get('poll_item'));
-
-		if(!$poll_srl || $poll_srl=='') return $this->setError("poll_no_poll_srl");
+		if (!$poll_srl)
+		{
+			return $this->setError("poll_no_poll_srl");
+		}
 
 		$args->poll_srl = $poll_srl;
 		$args->poll_item_srl = $poll_item;
@@ -135,44 +137,39 @@ class PollModel extends Poll
 			$output = executeQueryArray('poll.getMemberbyPollitem', $pollvar);
 			$output_item = executeQuery('poll.getPollItem', $args);
 			$poll->title = $output_item->data->title;
-
-			$oMemberModel = getModel('member');
 			$poll->member = array();
 
+			$logged_info = Context::get('logged_info');
 			$count = 0;
 
 			foreach($output->data as $key=>$value)
 			{
-				$count++;
-				$vars = $oMemberModel->getMemberInfoByMemberSrl($value->member_srl);
-
 				if(!$value->member_srl)
 				{
-					if(Context::get('logged_info')->is_admin === "Y")
+					$entry = new stdClass();
+					$entry->member_srl = 0;
+					$entry->nick_name = lang("anonymous");
+					if ($logged_info->is_admin === 'Y')
 					{
-						$ip = md5($value->ip_address);
-						$poll->member[$ip] = new stdClass();
-						$poll->member[$ip]->member_srl = 0;
-						$poll->member[$ip]->nick_name = lang("anonymous") . ' IP: ' . $value->ip_address;
-						$poll->member[$ip]->profile_image = "";
+						$entry->nick_name .= ' IP: ' . $value->ip_address;
 					}
-					else
-					{
-						$ip = md5($value->ip_address);
-						$poll->member[$ip] = new stdClass();
-						$poll->member[$ip]->member_srl = 0;
-						$poll->member[$ip]->nick_name = lang("anonymous");
-						$poll->member[$ip]->profile_image = "";
-					}
+					$entry->profile_image = "";
 				}
 				else
 				{
-					$poll->member[$vars->member_srl] = new stdClass();
-					$poll->member[$vars->member_srl]->member_srl = $vars->member_srl;
-					$poll->member[$vars->member_srl]->nick_name = $vars->nick_name;
-					if($vars->profile_image->file!='') $poll->member[$vars->member_srl]->profile_image = $vars->profile_image->file;
-					else $poll->member[$vars->member_srl]->profile_image = "";
+					$vars = MemberModel::getMemberInfoByMemberSrl($value->member_srl);
+					$entry = new stdClass();
+					$entry->member_srl = $vars->member_srl;
+					$entry->nick_name = $vars->nick_name;
+					$entry->profile_image = "";
+					if ($vars->profile_image->file !== '')
+					{
+						$entry->profile_image = $vars->profile_image->file;
+					}
 				}
+
+				$poll->member[] = $entry;
+				$count++;
 			}
 
 			$poll->count = $count;
