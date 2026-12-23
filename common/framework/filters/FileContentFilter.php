@@ -40,7 +40,7 @@ class FileContentFilter
 		// Check the first 4KB of the file for possible XML content.
 		$fp = fopen($file, 'rb');
 		$first4kb = fread($fp, 4096);
-		$is_xml = preg_match('/(<(?:\?xml|!DOCTYPE|html|head|body|meta)|(?::)?(?:script|iframe|object|embed|svg))\b/i', $first4kb);
+		$is_xml = preg_match('/(<(?:\?xml|!DOCTYPE|html|head|body|meta)|(?:[<:])(?:script|iframe|object|embed|svg))\b/i', $first4kb);
 
 		// Exclude HWPX, PDF, and PNG files from XML checks, because they often trigger false positives.
 		$skip_xml = preg_match('/^(hwpx|pdf)$/', $ext) || strtoupper(bin2hex(substr($first4kb, 0, 8))) === '89504E470D0A1A0A';
