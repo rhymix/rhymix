@@ -210,7 +210,9 @@ class HTMLFilter
 		// Keep separate instances for different sets of allowed classes.
 		if ($allowed_classes !== null)
 		{
-			$allowed_classes = array_unique($allowed_classes);
+			$allowed_classes = array_unique(array_filter($allowed_classes, function($class_name) {
+				return is_string($class_name) && $class_name !== '' && $class_name !== 'zbxe_widget_output';
+			}));
 			sort($allowed_classes);
 		}
 		$key = sha1(serialize($allowed_classes));
@@ -223,6 +225,7 @@ class HTMLFilter
 
 			// Customize the default configuration.
 			$config->set('Attr.AllowedClasses', $allowed_classes);
+			$config->set('Attr.ForbiddenClasses', ['zbxe_widget_output']);
 			$config->set('Attr.AllowedFrameTargets', array('_blank', '_self'));
 			$config->set('Attr.DefaultImageAlt', '');
 			$config->set('Attr.EnableID', true);
@@ -578,15 +581,6 @@ class HTMLFilter
 	 */
 	protected static function _postprocess(string $content, \HTMLPurifier $purifier, $allow_editor_components, $extra_attrs): string
 	{
-		// Define acts to allow and deny.
-		$allow_acts = array('procFileDownload');
-		$deny_acts = array('dispMemberLogout', 'dispLayoutPreview');
-
-		// Remove tags not supported in Rhymix. Some of these may also have been removed by HTMLPurifier.
-		$content = preg_replace_callback('!</?(?:html|body|head|title|meta|base|link|script|style|applet)\b[^>]*>!i', function($matches) {
-			return htmlspecialchars($matches[0], ENT_QUOTES, 'UTF-8');
-		}, $content);
-
 		// Restore editor component properties.
 		if ($allow_editor_components)
 		{
@@ -601,13 +595,7 @@ class HTMLFilter
 		$content = self::_decodeDataAttributes($content, $extra_attrs);
 
 		// Remove any remaining editor component and data-* artifacts.
-		$content = preg_replace('!\s+(?:rx_editcomp_sequence|rx_data_sequence|rx_encoded_properties|rx_encoded_datas)="[^"]+"!i', '', $content);
-
-		// Always remove widget attributes (no configuration)
-		$content = preg_replace_callback('!<(?:div|img)\b[^>]*>!i', function($match) {
-			return preg_replace('!\s+(?:widget="[^"]*"|class="zbxe_widget_output")!i', '', $match[0]);
-		}, $content);
-
+		$content = preg_replace('!\s+(?:rx_editcomp_sequence|rx_data_sequence)="[0-9]+"!i', '', $content);
 		return $content;
 	}
 
@@ -631,7 +619,7 @@ class HTMLFilter
 				{
 					return $attr[0]; // Let HTMLPurifier deal with it
 				}
-				if (preg_match('/^(?:on|\w+-|(?:accesskey|class|contextmenu|contenteditable|dir|draggable|dropzone|editor_component|hidden|id|lang|name|srcdoc|style|tabindex|title)$)/i', $attrkey))
+				if (preg_match('/^(?:on|\w+-|(?:accesskey|class|contextmenu|contenteditable|dir|draggable|dropzone|editor_component|hidden|id|lang|name|srcdoc|style|tabindex|title|widget)$)/i', $attrkey))
 				{
 					return $attr[0]; // Let HTMLPurifier deal with it
 				}
