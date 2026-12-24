@@ -54,10 +54,10 @@ function completeGetCommentList(ret_obj, response_tags)
 		{
 			var objComment = comment_list[x];
 			htmlListBuffer += '<tr>' +
-								'<td class="title">'+ objComment.content +'</td>' +
-								'<td class="nowr">'+ objComment.nick_name +'</td>' +
-								'<td class="nowr">'+ objComment.ipaddress +'</td>' +
-								'<td class="nowr">'+ secret_name_list[objComment.is_secret] +'</td>' +
+								'<td class="title">'+ String(objComment.content).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(objComment.nick_name).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(objComment.ipaddress).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(secret_name_list[objComment.is_secret]).escape(false) +'</td>' +
 								'<td>'+ published_name_list[String(objComment.status)] + '<input type="hidden" name="cart[]" value="'+objComment.comment_srl+'" />' + '</td>' +
 							'</tr>';
 		}
