@@ -1481,7 +1481,7 @@ jQuery(function($){
 
 	// TARGET toggle
 	$(document.body).on("click", ".x [data-admin-toggle]", function(ev){
-		$($(this).attr('data-admin-toggle')).toggle();
+		$(document).find($(this).attr('data-admin-toggle')).toggle();
 
 		ev.preventDefault();
 	});
@@ -1489,7 +1489,7 @@ jQuery(function($){
 	// TARGET show
 	$(document.body).on("click", ".x [data-admin-show]", function(ev){
 		var $anchor = $(this);
-		var $target = $($(this).attr('data-admin-show'));
+		var $target = $(document).find($(this).attr('data-admin-show'));
 
 		showTargetClicked($anchor, $target);
 
@@ -1508,7 +1508,7 @@ jQuery(function($){
 
 	// TARGET hide
 	$(document.body).on("click", ".x [data-admin-hide]", function(ev){
-		var $target = $($(this).attr('data-admin-hide'));
+		var $target = $(document).find($(this).attr('data-admin-hide'));
 
 		$target.hide();
 	});

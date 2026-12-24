@@ -504,7 +504,7 @@ jQuery(function($){
 			.not('.xe-content-toggler')
 			.addClass('xe-content-toggler')
 			.each(function(){
-				var $anchor = $(this); $layer = $($anchor.attr('href'));
+				var $anchor = $(this); $layer = $(document).find($anchor.attr('href'));
 
 				$layer.hide()
 					.not('.xe-toggling-content')
@@ -653,7 +653,7 @@ jQuery(function($){
 					var $this, $ul, val;
 
 					$this = $(this);
-					$ul   = $($this.attr('href')).find('>ul');
+					$ul   = $(document).find($this.attr('href')).find('>ul');
 					val   = $this.prev('input:text').val();
 
 					function on_complete(data) {
@@ -1165,7 +1165,7 @@ jQuery(function($){
 		zIndex:9998
 	});
 	//$($.find("body")).append($msgBox);
-	$($.find("body")).append($foggyLayer);
+	$(document).find("body").append($foggyLayer);
 
 	$.xeMsgBox._resizeFoggy = function(){
 		$foggyLayer.css({
