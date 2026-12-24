@@ -672,15 +672,15 @@ class content extends WidgetHandler
 
 		if($matches[1])
 		{
-			return $matches[1];
+			return escape($matches[1], false);
 		}
 		elseif($matches[2])
 		{
-			return $matches[2];
+			return escape($matches[2], false);
 		}
 		elseif($matches[3])
 		{
-			return $matches[3];
+			return escape($matches[3], false);
 		}
 		else
 		{
