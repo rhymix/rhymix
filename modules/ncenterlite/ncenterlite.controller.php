@@ -1202,6 +1202,10 @@ class NcenterliteController extends Ncenterlite
 		{
 			Context::set('ncenterlite_zindex', ' style="z-index:' . $config->zindex . ';" ');
 		}
+		else
+		{
+			Context::set('ncenterlite_zindex', '');
+		}
 
 		$result = TemplateHandler::getInstance()->compile($this->template_path, 'ncenterlite.html');
 		$this->_addFile();
