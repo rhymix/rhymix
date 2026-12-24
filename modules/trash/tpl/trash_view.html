@@ -28,14 +28,14 @@
 		<td class="text">
 		{$module_info->browser_title} ({$module_info->mid})
 		</td>
-	</tr>	
+	</tr>
 	<tr>
 		<th scope="row">{$lang->title}</th>
-		<td class="text">{$oOrigin->title}</td>
+		<td class="text">{escape($oOrigin->title, false)}</td>
 	</tr>
 	<tr>
 		<th scope="row">{$lang->writer}</th>
-		<td class="text">{htmlspecialchars($oOrigin->nick_name)} <a href="#popup_menu_area" class="member_{$oOrigin->member_srl}" onclick="return false">[{$oOrigin->user_id}]</a></td>
+		<td class="text">{escape($oOrigin->nick_name, false)} <a href="#popup_menu_area" class="member_{$oOrigin->member_srl}" onclick="return false">[{$oOrigin->user_id}]</a></td>
 	</tr>
 	<tr>
 		<th scope="row">{$lang->regdate}</th>
@@ -46,8 +46,8 @@
 		<td class="text">{$oOrigin->ipaddress}</td>
 	</tr>
 	<block loop="$oOriginExtraVars=>$key,$val">
-	<tr><th>{$val->name}</th>	
-		<td>{$val->value}</td>
+	<tr><th>{escape(Context::replaceUserLang($val->name), false)}</th>
+		<td>{escape($val->value, false)}</td>
 	</tr>
 	</block>
 
