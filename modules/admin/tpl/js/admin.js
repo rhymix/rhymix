@@ -9,7 +9,10 @@ jQuery(function($){
 			var target = $this.attr('href');
 			$this.attr('data-toggle', target);
 		}
-		var $target = $($this.attr('data-toggle'));
+		if ($this.parents('.rhymix_content').length) {
+			return false;
+		}
+		var $target = $(document).find($this.attr('data-toggle'));
 		var focusable = 'a,input,button,textarea,select';
 		$target.toggle();
 		if($target.is(':visible') && !$target.find(focusable).length){
@@ -28,7 +31,11 @@ jQuery(function($){
 			var target = $this.attr('href');
 			$this.attr('data-show', target);
 		}
-		$($this.attr('data-show')).show().attr('tabindex','0').focus();
+		if ($this.parents('.rhymix_content').length) {
+			return false;
+		}
+		var $target = $(document).find($this.attr('data-show'));
+		$target.show().attr('tabindex','0').focus();
 		return false;
 	});
 // TARGET hide
@@ -38,7 +45,11 @@ jQuery(function($){
 			var target = $this.attr('href');
 			$this.attr('data-hide', target);
 		}
-		$($this.attr('data-hide')).hide();
+		if ($this.parents('.rhymix_content').length) {
+			return false;
+		}
+		var $target = $(document).find($this.attr('data-hide'));
+		$target.hide();
 		$this.focus();
 		return false;
 	});

@@ -47,13 +47,13 @@
 	</tr>
 	<block loop="$oOriginExtraVars=>$key,$val">
 	<tr><th>{escape(Context::replaceUserLang($val->name), false)}</th>
-		<td>{escape($val->value, false)}</td>
+		<td class="rhymix_content">{escape($val->value, false)}</td>
 	</tr>
 	</block>
 
 	<tr>
 		<th scope="row">{$lang->content}</th>
-		<td class="text">{$oOrigin->content|noescape}</td>
+		<td class="text rhymix_content">{$oOrigin->content|noescape}</td>
 	</tr>
 </table>
 
