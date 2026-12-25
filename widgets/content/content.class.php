@@ -672,15 +672,15 @@ class content extends WidgetHandler
 
 		if($matches[1])
 		{
-			return $matches[1];
+			return escape($matches[1], false);
 		}
 		elseif($matches[2])
 		{
-			return $matches[2];
+			return escape($matches[2], false);
 		}
 		elseif($matches[3])
 		{
-			return $matches[3];
+			return escape($matches[3], false);
 		}
 		else
 		{
@@ -769,15 +769,15 @@ class contentItem extends BaseObject
 
 	function __construct($browser_title='')
 	{
-		$this->browser_title = $browser_title;
+		$this->browser_title = escape($browser_title, false);
 	}
 	function setContentsLink($link)
 	{
-		$this->contents_link = $link;
+		$this->contents_link = escape($link, false);
 	}
 	function setFirstThumbnailIdx($first_thumbnail_idx)
 	{
-		if(!isset($this->first_thumbnail) && $first_thumbnail_idx>-1)
+		if(!isset($this->first_thumbnail_idx) && $first_thumbnail_idx>-1)
 		{
 			$this->has_first_thumbnail_idx = true;
 			$this->first_thumbnail_idx= $first_thumbnail_idx;
@@ -799,7 +799,7 @@ class contentItem extends BaseObject
 	}
 	function setLink($url)
 	{
-		$this->add('url', strip_tags($url));
+		$this->add('url', escape($url, false));
 	}
 	function setTitle($title)
 	{
@@ -820,32 +820,32 @@ class contentItem extends BaseObject
 	}
 	function setRegdate($regdate)
 	{
-		$this->add('regdate', strip_tags($regdate));
+		$this->add('regdate', escape($regdate, false));
 	}
 	function setNickName($nick_name)
 	{
-		$this->add('nick_name', strip_tags($nick_name));
+		$this->add('nick_name', escape($nick_name, false));
 	}
 	// Save author's homepage url. By misol
 	function setAuthorSite($site_url)
 	{
-		$this->add('author_site', strip_tags($site_url));
+		$this->add('author_site', escape($site_url, false));
 	}
 	function setCategory($category)
 	{
-		$this->add('category', strip_tags($category));
+		$this->add('category', escape($category, false));
 	}
 	function getBrowserTitle()
 	{
-		return $this->browser_title;
+		return escape(Context::replaceUserLang($this->browser_title, true), false, true);
 	}
 	function getDomain()
 	{
-		return $this->domain;
+		return escape($this->domain, false);
 	}
 	function getContentsLink()
 	{
-		return $this->contents_link;
+		return escape($this->contents_link, false);
 	}
 
 	function getFirstThumbnailIdx()
@@ -855,7 +855,7 @@ class contentItem extends BaseObject
 
 	function getLink()
 	{
-		return $this->get('url');
+		return escape($this->get('url'), false);
 	}
 	function getModuleSrl()
 	{
@@ -871,7 +871,7 @@ class contentItem extends BaseObject
 		if($this->get('title_bold') == 'Y') $attrs[] = 'font-weight:bold';
 		if($this->get('title_color') && $this->get('title_color') != 'N') $attrs[] = 'color:#' . ltrim($this->get('title_color'), '#');
 
-		if(count($attrs)) $title = sprintf("<span style=\"%s\">%s</span>", implode(';', $attrs), $title);
+		if(count($attrs)) $title = sprintf("<span style=\"%s\">%s</span>", implode(';', $attrs), escape($title, false));
 
 		return $title;
 	}
@@ -881,18 +881,18 @@ class contentItem extends BaseObject
 	}
 	function getCategory()
 	{
-		return $this->get('category');
+		return escape(Context::replaceUserLang($this->get('category'), true), false, true);
 	}
 	function getNickName($cut_size = 0, $tail='...')
 	{
 		if($cut_size) $nick_name = cut_str($this->get('nick_name'), $cut_size, $tail);
 		else $nick_name = $this->get('nick_name');
 
-		return $nick_name;
+		return escape($nick_name, false);
 	}
 	function getAuthorSite()
 	{
-		return $this->get('author_site');
+		return escape($this->get('author_site'), false);
 	}
 	function getCommentCount()
 	{

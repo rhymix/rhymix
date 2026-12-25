@@ -1151,8 +1151,9 @@ class MemberModel extends Member
 			}
 		}
 
+		// Encode special characters in the nickname (except single quotes, which are commonly used in names).
 		$output = new BaseObject();
-		$output->add('nick_name', $nick_name);
+		$output->add('nick_name', htmlspecialchars($nick_name, ENT_COMPAT, 'UTF-8'));
 		return $output;
 	}
 
