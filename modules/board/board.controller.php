@@ -168,6 +168,14 @@ class BoardController extends Board
 		{
 			$obj->update_log_setting = 'Y';
 		}
+		if (isset($obj->reason_update))
+		{
+			$obj->reason_update = escape(utf8_normalize_spaces(utf8_clean($obj->reason_update)));
+			if ($obj->reason_update === '')
+			{
+				unset($obj->reason_update);
+			}
+		}
 
 		// Update if the document already exists.
 		if($oDocument->isExists())
@@ -221,15 +229,6 @@ class BoardController extends Board
 					$obj->is_notice = $oDocument->get('is_notice');
 					$obj->title_color = $oDocument->get('title_color');
 					$obj->title_bold = $oDocument->get('title_bold');
-				}
-
-				if (isset($obj->reason_update))
-				{
-					$obj->reason_update = escape($obj->reason_update);
-				}
-				else
-				{
-					$obj->reason_update = '';
 				}
 			}
 

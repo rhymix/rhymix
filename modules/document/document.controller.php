@@ -1468,7 +1468,7 @@ class DocumentController extends Document
 		$update_args->update_nick_name = strval($logged_info->nick_name ?? $obj->nick_name);
 		$update_args->tags = $obj->tags;
 		$update_args->extra_vars = $obj->extra_vars;
-		$update_args->reason_update = $obj->reason_update ?? '';
+		$update_args->reason_update = !empty($obj->reason_update) ? escape($obj->reason_update, false) : '';
 		$update_args->is_admin = $obj->is_admin;
 		$update_output = executeQuery('document.insertDocumentUpdateLog', $update_args);
 
