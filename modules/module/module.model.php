@@ -151,7 +151,7 @@ class ModuleModel extends Module
 			$args = new stdClass();
 			$args->domain = $domain;
 			$output = executeQuery('module.getDomainInfo', $args);
-			if ($output->data)
+			if ($output->data && $output->data->domain === $domain)
 			{
 				$domain_info = $output->data;
 				$domain_info->site_srl = 0;
