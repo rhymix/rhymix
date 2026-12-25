@@ -977,8 +977,16 @@ class DocumentItem extends BaseObject
 
 	function getExtraVarsValue($key)
 	{
-		$extra_vals = unserialize($this->get('extra_vars'));
-		return $extra_vals->$key;
+		$legacy_extra_vars = $this->get('extra_vars');
+		if (is_string($legacy_extra_vars) && $legacy_extra_vars !== '')
+		{
+			$extra_vals = safe_unserialize($legacy_extra_vars);
+			return $extra_vals->$key ?? null;
+		}
+		else
+		{
+			return null;
+		}
 	}
 
 	function getCommentCount()

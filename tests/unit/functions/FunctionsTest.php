@@ -78,6 +78,14 @@ class FunctionsTest extends \Codeception\Test\Unit
 		$this->assertEquals(array('foo', 'bar,baz'), explode_with_escape(',', 'foo,bar!,baz', 0, '!'));
 	}
 
+	public function testSafeUnserialize()
+	{
+		$this->assertEquals(['foo' => 'bar'], safe_unserialize(serialize(['foo' => 'bar'])));
+		$this->assertEquals(['foo' => 'bar', 'obj' => new stdClass], safe_unserialize(serialize(['foo' => 'bar', 'obj' => new stdClass()])));
+		$this->assertEquals('stdClass', get_class(safe_unserialize(serialize(new stdClass()))));
+		$this->assertEquals('__PHP_Incomplete_Class', get_class(safe_unserialize(serialize(new BaseObject()))));
+	}
+
 	public function testStartsEndsContains()
 	{
 		$this->assertTrue(starts_with('foo', 'foobar'));

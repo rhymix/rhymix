@@ -196,6 +196,7 @@ class PointAdminController extends Point
 			'download_file_author', 'read_document_author', 'voted', 'blamed', 'voted_comment', 'blamed_comment',
 		);
 
+		$module_config = [];
 		foreach($configTypeList AS $config)
 		{
 			if(is_array($args->{$config}))
@@ -207,7 +208,7 @@ class PointAdminController extends Point
 			}
 		}
 
-		$oModuleController = getController('module');
+		$oModuleController = ModuleController::getInstance();
 		if(count($module_config))
 		{
 			foreach($module_config as $module_srl => $config)
@@ -247,13 +248,25 @@ class PointAdminController extends Point
 		}
 
 		// Save configurations
-		$oModuleController = getController('module');
-		for($i=0;$i<count($module_srl);$i++)
+		$oModuleController = ModuleController::getInstance();
+		foreach ($module_srl as $srl)
 		{
-			$srl = trim($module_srl[$i] ?? '');
+			$srl = intval(trim($srl));
 			if (!$srl)
 			{
 				continue;
+			}
+
+			$module_info = ModuleModel::getModuleInfoByModuleSrl($srl);
+			if (!$module_info->module_srl)
+			{
+				throw new Rhymix\Framework\Exceptions\InvalidRequest;
+			}
+
+			$module_grant = ModuleModel::getGrant($module_info, $this->user);
+			if (!$module_grant->manager || !$module_grant->can('config:*'))
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
 			}
 
 			$config = [];

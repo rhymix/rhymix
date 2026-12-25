@@ -281,6 +281,18 @@ function explode_with_escape(string $delimiter, string $str, int $limit = 0, str
 }
 
 /**
+ * This function unserializes a string, with allowed classes restricted to stdClass.
+ *
+ * @param string $str
+ * @param array $allowed_classes (default: ['stdClass'])
+ * @return mixed
+ */
+function safe_unserialize(string $str, array $allowed_classes = ['stdClass'])
+{
+	return unserialize($str, ['allowed_classes' => $allowed_classes]);
+}
+
+/**
  * This function returns true if $haystack starts with $needle, and false otherwise.
  *
  * @param string $needle The needle

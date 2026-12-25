@@ -107,9 +107,22 @@ class RssAdminController extends Rss
 
 		foreach($target_module_srls as $module_srl)
 		{
-			if(!$module_srl = intval($module_srl))
+			$module_srl = intval(trim($module_srl));
+			if (!$module_srl)
 			{
 				continue;
+			}
+
+			$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
+			if (!$module_info->module_srl)
+			{
+				throw new Rhymix\Framework\Exceptions\InvalidRequest;
+			}
+
+			$module_grant = ModuleModel::getGrant($module_info, $this->user);
+			if (!$module_grant->manager || !$module_grant->can('config:*'))
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
 			}
 
 			$config = new stdClass;
@@ -135,6 +148,8 @@ class RssAdminController extends Rss
 			{
 				$config->open_total_feed = 'T_N';
 			}
+			$config->feed_description = escape($config->feed_description);
+			$config->feed_copyright = escape($config->feed_copyright ?? '');
 
 			getController('module')->updateModulePartConfig('rss', $module_srl, $config);
 		}
@@ -174,14 +189,21 @@ class RssAdminController extends Rss
 		$config = new stdClass;
 		$config->open_rss = $open_rss;
 		$config->open_total_feed = $open_total_feed;
-
+		if(!in_array($config->open_rss, array('Y', 'H', 'N')))
+		{
+			$config->open_rss = 'N';
+		}
+		if(!in_array($config->open_total_feed, array('N', 'T_N')))
+		{
+			$config->open_total_feed = 'T_N';
+		}
 		if($feed_description != 'N')
 		{
-			$config->feed_description = $feed_description;
+			$config->feed_description = escape($feed_description);
 		}
 		if($feed_copyright != 'N')
 		{
-			$config->feed_copyright = $feed_copyright;
+			$config->feed_copyright = escape($feed_copyright);
 		}
 
 		getController('module')->insertModulePartConfig('rss', $module_srl, $config);

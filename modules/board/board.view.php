@@ -1571,7 +1571,7 @@ class BoardView extends Board
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
 		}
 
-		$extra_vars = unserialize($update_log->extra_vars);
+		$extra_vars = safe_unserialize($update_log->extra_vars);
 		$document_extra_array = $oDocument->getExtraVars();
 		$extra_html = array();
 		foreach ($extra_vars as $extra_key  => $extra)

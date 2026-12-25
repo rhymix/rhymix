@@ -36,6 +36,22 @@ class BoardAdminController extends Board {
 		if($args->module_srl)
 		{
 			$module_info = ModuleModel::getModuleInfoByModuleSrl($args->module_srl);
+			if (!$module_info || $module_info->module !== 'board')
+			{
+				throw new Rhymix\Framework\Exceptions\TargetNotFound;
+			}
+			$module_grant = ModuleModel::getGrant($module_info, $this->user);
+			if (!$module_grant->manager || !$module_grant->can('config:*'))
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
+
+			// Preserve existing values when updated by module manager
+			if (!$this->user->isAdmin())
+			{
+				$args->domain_srl = $module_info->domain_srl;
+				$args->mid = $module_info->mid;
+			}
 		}
 		else
 		{
@@ -125,6 +141,14 @@ class BoardAdminController extends Board {
 		if ($args->module_srl && $module_info->module_srl != $args->module_srl)
 		{
 			unset($args->module_srl);
+		}
+
+		foreach ($args as $key => $value)
+		{
+			if (!in_array($key, ['header_text', 'footer_text', 'mobile_header_text', 'mobile_footer_text']) && !is_int($value) && !is_bool($value))
+			{
+				$args->{$key} = is_array($value) ? array_map(function($v) { return escape($v, true, true); }, $value) : escape($value, true, true);
+			}
 		}
 
 		// preserve existing config
@@ -250,6 +274,11 @@ class BoardAdminController extends Board {
 		{
 			throw new Rhymix\Framework\Exceptions\TargetNotFound;
 		}
+		$module_grant = ModuleModel::getGrant($module_info, $this->user);
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
 
 		$module_info->include_modules = implode(',', array_filter($include_modules, function($item) {
 			return $item > 0;
@@ -257,7 +286,7 @@ class BoardAdminController extends Board {
 		$module_info->include_days = floatval(number_format($include_days, 2, '.', ''));
 		$module_info->include_notice = $include_notice;
 
-		$output = getController('module')->updateModule($module_info);
+		$output = ModuleController::getInstance()->updateModule($module_info);
 		if (!$output->toBool())
 		{
 			return $output;

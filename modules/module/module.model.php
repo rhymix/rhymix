@@ -158,6 +158,7 @@ class ModuleModel extends Module
 				$domain_info->settings = $domain_info->settings ? json_decode($domain_info->settings) : new stdClass;
 				if(!isset($domain_info->settings->color_scheme)) $domain_info->settings->color_scheme = 'auto';
 				$domain_info->default_language = $domain_info->settings->language ?: config('locale.default_lang');
+				$domain_info->is_default_replaced = false;
 				Rhymix\Framework\Cache::set('site_and_module:domain_info:domain:' . $domain, $domain_info, 0, true);
 			}
 			else
@@ -203,7 +204,11 @@ class ModuleModel extends Module
 
 		// Find the domain information.
 		$domain_info = $domain ? self::getSiteInfoByDomain($domain) : null;
-		if (!$domain_info)
+		if ($domain_info)
+		{
+			$domain_info->is_default_replaced = false;
+		}
+		else
 		{
 			$domain_info = self::getDefaultDomainInfo();
 			if (!$domain_info)

@@ -335,7 +335,7 @@ class BoardController extends Board
 		$obj->update_log_setting = 'Y';
 		$obj->reason_update = lang('board.revert_reason_update');
 
-		$extra_vars = $update_log->extra_vars ? unserialize($update_log->extra_vars) : [];
+		$extra_vars = $update_log->extra_vars ? safe_unserialize($update_log->extra_vars) : [];
 		$extra_vars_map = [];
 		if ($extra_vars)
 		{

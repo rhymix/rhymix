@@ -173,6 +173,10 @@ class EditorModel extends Editor
 		{
 			$option->editor_colorset = 'light';
 		}
+		if ($option->editor_skin === 'textarea' && !in_array($option->editor_colorset, array('light', 'dark')))
+		{
+			$option->editor_colorset = 'light';
+		}
 		Context::set('skin', $option->editor_skin);
 		Context::set('editor_path', './modules/editor/skins/' . $option->editor_skin . '/');
 		Context::set('colorset', $option->editor_colorset);
