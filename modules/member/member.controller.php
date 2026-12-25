@@ -831,6 +831,7 @@ class MemberController extends Member
 		if (isset($args->user_name))
 		{
 			$args->user_name = utf8_normalize_spaces(utf8_clean(html_entity_decode($args->user_name)));
+			$args->user_name = htmlspecialchars($args->user_name, ENT_COMPAT, 'UTF-8');
 		}
 		if (isset($args->nick_name))
 		{
@@ -1142,6 +1143,7 @@ class MemberController extends Member
 		if (isset($args->user_name))
 		{
 			$args->user_name = utf8_normalize_spaces(utf8_clean(html_entity_decode($args->user_name)));
+			$args->user_name = htmlspecialchars($args->user_name, ENT_COMPAT, 'UTF-8');
 		}
 		if (isset($args->nick_name))
 		{

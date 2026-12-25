@@ -178,7 +178,14 @@ class Domain extends ModuleInfo
 			if ($output->data)
 			{
 				$domain_info = array_first($output->data);
-				Cache::set($cache_key, $domain_info, 0, true);
+				if ($domain_info->domain === $domain_name)
+				{
+					Cache::set($cache_key, $domain_info, 0, true);
+				}
+				else
+				{
+					$domain_info = null;
+				}
 			}
 		}
 

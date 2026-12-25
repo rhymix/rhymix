@@ -110,10 +110,24 @@ class URL
 		// Normalize the URL.
 		$url = str_replace('\\', '/', trim($url));
 		$url = preg_replace('![\pZ\pC]+!u', '', $url);
-		$url = preg_replace('!//+!', '//', $url);
+		$url = preg_replace('!//+!', '//', (string)$url);
+		if ($url === '')
+		{
+			return false;
+		}
+
+		// Get relative URLs out of the way first.
+		if (preg_match('!^/(?:$|[^/])!', $url))
+		{
+			return true;
+		}
+		if (preg_match('!^[^/]+!', $url, $matches) && !str_contains($matches[0], ':'))
+		{
+			return true;
+		}
 
 		// Check the scheme.
-		if (preg_match('!^([a-zA-Z0-9&#%;_-]+):!', $url, $matches))
+		if (preg_match('!^([^/:]+):!', $url, $matches))
 		{
 			$scheme = strtolower($matches[1]);
 			if (!in_array($scheme, ['http', 'https']))
@@ -131,21 +145,21 @@ class URL
 		$domain = parse_url($url, \PHP_URL_HOST);
 		if ($domain === false || $domain === null)
 		{
-			return true;
+			return false;
 		}
 		$domain = self::decodeIdna(strtolower($domain));
 		$port = intval(parse_url($url, \PHP_URL_PORT));
-		$hostname = $domain . ($port ? ":$port" : '');
 
 		// Check if the domain matches the current request.
-		if ($hostname === self::decodeIdna($_SERVER['HTTP_HOST'] ?? ''))
+		$expected_host = $domain . ($port ? ":$port" : '');
+		if ($expected_host === self::decodeIdna($_SERVER['HTTP_HOST'] ?? ''))
 		{
 			return true;
 		}
 
 		// Check if the domain matches any other domain registered in the database.
 		$domain_info = DomainModel::getDomainByDomainName($domain);
-		if (!$domain_info)
+		if (!$domain_info || $domain_info->domain !== $domain)
 		{
 			return false;
 		}

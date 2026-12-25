@@ -130,10 +130,10 @@ function completeGetDocumentList(ret_obj, response_tags)
 		{
 			var objDocument = document_list[x];
 			htmlListBuffer += '<tr>' +
-								'<td class="title">'+ objDocument.variables.title +'</td>' +
-								'<td class="nowr">'+ objDocument.variables.nick_name +'</td>' +
-								'<td class="nowr">'+ objDocument.variables.ipaddress +'</td>' +
-								'<td class="nowr">'+ objDocument.variables.status_name +'</td>' +
+								'<td class="title">'+ String(objDocument.variables.title).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(objDocument.variables.nick_name).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(objDocument.variables.ipaddress).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(objDocument.variables.status_name).escape(false) +'</td>' +
 							'</tr>'+
 							'<input type="hidden" name="cart[]" value="'+objDocument.document_srl+'" />';
 		}

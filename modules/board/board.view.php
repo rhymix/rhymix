@@ -1543,6 +1543,8 @@ class BoardView extends Board
 		Context::set('page_navigation', $updatelog->page_navigation);
 		Context::set('updatelog', $updatelog);
 
+		$oSecurity = new Security;
+		$oSecurity->encodeHTML('updatelog..nick_name', 'updatelog..update_nick_name', 'updatelog..reason_update');
 		$this->setTemplateFile('update_list');
 	}
 
@@ -1590,6 +1592,8 @@ class BoardView extends Board
 		Context::set('extra_vars', $extra_html);
 		Context::set('update_log', $update_log);
 
+		$oSecurity = new Security;
+		$oSecurity->encodeHTML('update_log.nick_name', 'update_log.update_nick_name', 'update_log.reason_update');
 		$this->setTemplateFile('update_view');
 	}
 

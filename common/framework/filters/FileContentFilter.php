@@ -13,6 +13,25 @@ class FileContentFilter
 	protected static $_finfo = null;
 
 	/**
+	 * Extensions to skip the XML check.
+	 */
+	protected static $_skip_xml_extensions = [
+		'hwpx',
+		'pdf',
+		'zip',
+	];
+
+	/**
+	 * File content signatures to skip the XML check.
+	 */
+	protected static $_skip_xml_signatures = [
+		'255044462D', // PDF
+		'89504E470D0A1A0A', // PNG
+		'504B0304', // ZIP
+		'526172211A07', // RAR
+	];
+
+	/**
 	 * Generic checker
 	 *
 	 * @param string $file Actual path to the file to be checked
@@ -40,10 +59,15 @@ class FileContentFilter
 		// Check the first 4KB of the file for possible XML content.
 		$fp = fopen($file, 'rb');
 		$first4kb = fread($fp, 4096);
-		$is_xml = preg_match('/(<(?:\?xml|!DOCTYPE|html|head|body|meta)|(?:[<:])(?:script|iframe|object|embed|svg))\b/i', $first4kb);
+		$is_xml = preg_match('/(<(?:\?xml|!DOCTYPE|html|head|body|meta)|[<:](?:script|iframe|object|embed|svg))\b/i', $first4kb);
+		$skip_xml = false;
 
-		// Exclude HWPX, PDF, and PNG files from XML checks, because they often trigger false positives.
-		$skip_xml = preg_match('/^(hwpx|pdf)$/', $ext) || strtoupper(bin2hex(substr($first4kb, 0, 8))) === '89504E470D0A1A0A';
+		// Exclude known binary file formats that often trigger false positives for XML content.
+		$signatures = '/^(?:' . implode('|', self::$_skip_xml_signatures) . ')/';
+		if (in_array($ext, self::$_skip_xml_extensions) || preg_match($signatures, strtoupper(bin2hex(substr($first4kb, 0, 8)))))
+		{
+			$skip_xml = true;
+		}
 
 		// Check SVG files.
 		if (($ext === 'svg' || $is_xml) && !$skip_xml && !self::_checkSVG($fp, 0, $filesize))
