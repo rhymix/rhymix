@@ -116,6 +116,7 @@ class URLTest extends \Codeception\Test\Unit
 	public function testIsInternalURL()
 	{
 		Rhymix\Framework\Cache::set('site_and_module:domain_info:domain:포트테스트.ai.kr', (object)[
+			'domain' => '포트테스트.ai.kr',
 			'http_port' => 2080,
 			'https_port' => 2443,
 			'security' => 'none',
@@ -155,6 +156,8 @@ class URLTest extends \Codeception\Test\Unit
 		$this->assertFalse(Rhymix\Framework\URL::isInternalURL('https:///example.com'));
 		$this->assertFalse(Rhymix\Framework\URL::isInternalURL('http:example.com'));
 		$this->assertFalse(Rhymix\Framework\URL::isInternalURL('ht' . "\t" . 'tp:\\\\example.com'));
+		$this->assertFalse(Rhymix\Framework\URL::isInternalURL('https://evil.example:0000443/phishing'));
+		$this->assertFalse(Rhymix\Framework\URL::isInternalURL('//evil.example/x:99999'));
 
 		// More tests of this function can be found in Security::checkCSRF()
 	}
