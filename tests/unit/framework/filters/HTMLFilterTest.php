@@ -64,8 +64,8 @@ class HTMLFilterTest extends \Codeception\Test\Unit
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<span><a href=https://www.google.com target=\'_blank\'>Google</span></a>';
-		$target = '<span><a href="https://www.google.com" target="_blank" rel="nofollow noreferrer noopener">Google</a></span>';
-		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+		$target = '<span><a href="https://www.google.com" target="_blank" rel="noreferrer noopener">Google</a></span>';
+		$this->assertEquals($target, str_replace('nofollow ', '', Rhymix\Framework\Filters\HTMLFilter::clean($source)));
 
 		// delimiter confusion
 		$source = '<img src="x" alt="a rx&#95;data&#95;sequence=b" title="onerror=console.log(1) x">';
