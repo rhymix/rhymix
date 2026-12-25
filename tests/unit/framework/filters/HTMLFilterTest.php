@@ -4,66 +4,77 @@ class HTMLFilterTest extends \Codeception\Test\Unit
 {
 	public function testHTMLFilterClean()
 	{
-		$tests = array(
-			// remove iframe
-			array(
-				'<div class="frame"><iframe src="path/to/file.html"></iframe><p><a href="#iframe">IFrame</a></p></div>',
-				'<div><iframe></iframe><p><a href="#iframe">IFrame</a></p></div>'
-			),
-			// expression
-			array(
-				'<div class="dummy" style="xss:expr/*XSS*/ession(alert(\'XSS\'))">',
-				'<div></div>'
-			),
-			// no quotes and no semicolon - http://ha.ckers.org/xss.html
-			array(
-				'<img src=javascript:alert(\'xss\')>',
-				''
-			),
-			// embedded encoded tab to break up XSS - http://ha.ckers.org/xss.html
-			array(
-				'<IMG SRC="jav&#x09;ascript:alert(\'XSS\');">',
-				'<img src="jav%20ascript%3Aalert(\'XSS\');" alt="" />'
-			),
-			// issue 178
-			array(
-				'<img src="invalid.jpg"\nonerror="alert(1)" />',
-				'<img src="invalid.jpg" alt="" />'
-			),
-			// issue 534
-			array(
-				'<img src=\'as"df dummy=\'"1234\'" 4321\' asdf/*/>*/"  onerror="console.log(\'Yet another XSS\')">',
-				'<img src="as" alt="" />*/"  onerror="console.log(\'Yet another XSS\')"&gt;'
-			),
-			// issue 602
-			array(
-				'<img alt="test" src="(http://static.naver.com/www/u/2010/0611/nmms_215646753.gif" onload="eval(String.fromCharCode(105,61,49,48,48,59,119,104,105,108,101, 40,105,62,48,41,97,108,101,114,116,40,40,105,45,45,41,43,39,48264,47564,32, 45908,32,53364,47533,54616,49464,50836,39,41,59));">',
-				'<img alt="test" src="(http%3A//static.naver.com/www/u/2010/0611/nmms_215646753.gif" />'
-			),
-			// issue #1813 https://github.com/xpressengine/xe-core/issues/1813
-			array(
-				'<img src="?act=dispLayoutPreview" alt="dummy" />',
-				'<img src="" alt="dummy" />'
-			),
-			array(
-				'<img src="?act =dispLayoutPreview" alt="dummy" />',
-				'<img src="" alt="dummy" />'
-			),
-			array(
-				"<img src=\"?act\n=dispLayoutPreview\" alt=\"dummy\" />",
-				'<img src="" alt="dummy" />'
-			),
-			array(
-				"<img src=\"?pam=act&a\nct  =\r\n\tdispLayoutPreview\" alt=\"dummy\" />",
-				'<img src="" alt="dummy" />'
-			)
-		);
-
 		config('mediafilter.classes', array());
-		foreach ($tests as $test)
-		{
-			$this->assertEquals($test[1], Rhymix\Framework\Filters\HTMLFilter::clean($test[0]));
-		}
+
+		// remove iframe
+		$source = '<div class="frame"><iframe src="path/to/file.html"></iframe><p><a href="#iframe">IFrame</a></p></div>';
+		$target = '<div><iframe></iframe><p><a href="#iframe">IFrame</a></p></div>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		// expression
+		$source = '<div class="dummy" style="xss:expr/*XSS*/ession(alert(\'XSS\'))\">';
+		$target = '<div></div>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		// no quotes and no semicolon - http://ha.ckers.org/xss.html
+		$source = '<img src=javascript:alert(\'xss\')>';
+		$target = '';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		// embedded encoded tab to break up XSS - http://ha.ckers.org/xss.html
+		$source = '<IMG SRC="jav&#x09;ascript:alert(\'XSS\');">';
+		$target = '<img src="jav%20ascript%3Aalert(\'XSS\');" alt="" />';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		// issue 178
+		$source = '<img src="invalid.jpg"\nonerror="alert(1)" />';
+		$target = '<img src="invalid.jpg" alt="" />';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		// issue 534
+		$source = '<img src=\'as"df dummy=\'"1234\'" 4321\' asdf/*/>*/"  onerror="console.log(\'Yet another XSS\')">';
+		$target = '<img src="as" alt="" />*/"  onerror="console.log(\'Yet another XSS\')"&gt;';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		// issue 602
+		$source = '<img alt="test" src="(http://static.naver.com/www/u/2010/0611/nmms_215646753.gif" onload="eval(String.fromCharCode(105,61,49,48,48,59,119,104,105,108,101, 40,105,62,48,41,97,108,101,114,116,40,40,105,45,45,41,43,39,48264,47564,32, 45908,32,53364,47533,54616,49464,50836,39,41,59));">';
+		$target = '<img alt="test" src="(http%3A//static.naver.com/www/u/2010/0611/nmms_215646753.gif" />';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		// issue #1813 https://github.com/xpressengine/xe-core/issues/1813
+		$source = '<p><img src="?act=dispLayoutPreview" alt="dummy" /></p>';
+		$target = '<p></p>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		$source = '<p><img src="?act =dispLayoutPreview" alt="dummy" /></p>';
+		$target = '<p></p>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		$source = "<p><img src=\"?act\n=dispLayoutPreview\" alt=\"dummy\" /></p>";
+		$target = '<p></p>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		$source = "<p><img src=\"?pam=act&a\nct  =\r\n\tdispLayoutPreview\" alt=\"dummy\" /></p>";
+		$target = '<p></p>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		// fix broken HTML
+		$source = '<div><p>Test';
+		$target = '<div><p>Test</p></div>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		$source = '<span><a href=https://www.google.com target=\'_blank\'>Google</span></a>';
+		$target = '<span><a href="https://www.google.com" target="_blank" rel="nofollow noreferrer noopener">Google</a></span>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		// delimiter confusion
+		$source = '<img src="x" alt="a rx&#95;data&#95;sequence=b" title="onerror=console.log(1) x">';
+		$target = '<img src="x" alt="a rx_data_sequence=b" title="onerror=console.log(1) x" />';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
+
+		$source = '<p title="src=">act=procXYZ " onmouseover=alert(1) x</p>';
+		$target = '<p title="src=">act=procXYZ " onmouseover=alert(1) x</p>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 	}
 
 	public function testHTMLFilterHTML5()
@@ -135,7 +146,7 @@ class HTMLFilterTest extends \Codeception\Test\Unit
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<iframe src="https://www.youtube.com/" loading="invalid" sandbox=" "></iframe>';
-		$target = '<iframe src="https://www.youtube.com/" sandbox=""></iframe>';
+		$target = '<iframe src="https://www.youtube.com/"></iframe>';
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<object type="application/x-shockwave-flash" width="640px" height="360px" align="middle" classid="clsid:d27cdb6e-ae6d-11cf-96b8-444553540000" codebase="http://fpdownload.macromedia.com/pub/shockwave/cabs/flash/swflash.cab#version=10,3,0,0">' .
@@ -163,7 +174,7 @@ class HTMLFilterTest extends \Codeception\Test\Unit
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<audio src="https://www-youtube.com/whatever"></audio>';
-		$target = '<audio src=""></audio>';
+		$target = '<audio></audio>';
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<video width="320" height="240"><source src="http://player.vimeo.com/something" type="video/mp4" /></video>';
@@ -171,7 +182,7 @@ class HTMLFilterTest extends \Codeception\Test\Unit
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 
 		$source = '<video width="320" height="240"><source src="http://wrong-site.net/" type="video/mp4" /></video>';
-		$target = '<video width="320" height="240"><source src="" type="video/mp4" /></video>';
+		$target = '<video width="320" height="240"><source type="video/mp4" /></video>';
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source));
 	}
 
@@ -192,9 +203,17 @@ class HTMLFilterTest extends \Codeception\Test\Unit
 		$target = '<p class="whatever">Hello World</p>';
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source, true));
 
-		$source = '<p class="foobar whatever">Hello World</p>';
+		$source = '<p class="foobar whatever zbxe_widget_output">Hello World</p>';
 		$target = '<p class="foobar">Hello World</p>';
 		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source, array('foobar')));
+
+		$source = '<p class="zbxe_widget_output">Hello World</p>';
+		$target = '<p>Hello World</p>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source, true));
+
+		$source = '<p class="zbxe_widget_output">Hello World</p>';
+		$target = '<p>Hello World</p>';
+		$this->assertEquals($target, Rhymix\Framework\Filters\HTMLFilter::clean($source, array('zbxe_widget_output')));
 	}
 
 	public function testHTMLFilterEditorComponent()
