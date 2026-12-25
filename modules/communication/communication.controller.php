@@ -88,9 +88,25 @@ class CommunicationController extends communication
 		}
 
 		$temp_srl = intval(Context::get('temp_srl')) ?: null;
-		if($temp_srl && !$_SESSION['upload_info'][$temp_srl]->enabled)
+		if ($temp_srl)
 		{
-			throw new Rhymix\Framework\Exceptions\InvalidRequest;
+			if (!isset($_SESSION['upload_info'][$temp_srl]) || !$_SESSION['upload_info'][$temp_srl]->enabled)
+			{
+				throw new Rhymix\Framework\Exceptions\InvalidRequest;
+			}
+			if (!isset($_SESSION['upload_info'][$temp_srl]->upload_target_srl) || !checkUserSequence($_SESSION['upload_info'][$temp_srl]->upload_target_srl))
+			{
+				throw new Rhymix\Framework\Exceptions\InvalidRequest;
+			}
+			if ($_SESSION['upload_info'][$temp_srl]->upload_target_type !== 'msg')
+			{
+				throw new Rhymix\Framework\Exceptions\InvalidRequest;
+			}
+			$message_srl = $_SESSION['upload_info'][$temp_srl]->upload_target_srl ?: null;
+		}
+		else
+		{
+			$message_srl = null;
 		}
 
 		$send_mail = Context::get('send_mail') === 'Y' ? 'Y' : 'N';
@@ -139,7 +155,7 @@ class CommunicationController extends communication
 		}
 
 		// send a message
-		$output = $this->sendMessage($logged_info->member_srl, $receiver_srl, $title, $content, true, $temp_srl);
+		$output = $this->sendMessage($logged_info->member_srl, $receiver_srl, $title, $content, true, $message_srl);
 
 		if(!$output->toBool())
 		{
@@ -188,11 +204,11 @@ class CommunicationController extends communication
 	 * @param string $title
 	 * @param string $content
 	 * @param bool $sender_log (default true)
-	 * @param int|null $temp_srl (default null)
+	 * @param int|null $message_srl (default null)
 	 * @param bool $use_spamfilter (default true)
 	 * @return Object
 	 */
-	function sendMessage($sender_srl, $receiver_srl, $title, $content, $sender_log = true, $temp_srl = null, $use_spamfilter = true)
+	function sendMessage($sender_srl, $receiver_srl, $title, $content, $sender_log = true, $message_srl = null, $use_spamfilter = true)
 	{
 		// Encode the title and content.
 		$title = escape($title, false);
@@ -204,7 +220,15 @@ class CommunicationController extends communication
 			$content = utf8_mbencode($content);
 		}
 
-		$message_srl = $temp_srl ?: getNextSequence();
+		if ($message_srl)
+		{
+			$message_srl_was_set = true;
+		}
+		else
+		{
+			$message_srl_was_set = false;
+			$message_srl = getNextSequence();
+		}
 		$related_srl = getNextSequence();
 
 		// Call a trigger (before)
@@ -284,9 +308,9 @@ class CommunicationController extends communication
 		}
 
 		// update attached files
-		if ($temp_srl)
+		if ($message_srl_was_set)
 		{
-			$oFileController = getController('file');
+			$oFileController = FileController::getInstance();
 			$oFileController->setFilesValid($message_srl, 'msg');
 		}
 
