@@ -242,6 +242,19 @@ class AutoinstallAdminController extends Autoinstall
 		{
 			return new BaseObject(-1, 'msg_autoinstall_package_not_found');
 		}
+		if ($mode === 'uninstall')
+		{
+			// An installed package can be deleted even if the server no longer meets its requirements.
+			if (!$package->isInstalled())
+			{
+				return new BaseObject(-1, 'msg_autoinstall_package_not_installed');
+			}
+			if (!$package->checkInstallPermissions())
+			{
+				return new BaseObject(-1, 'msg_autoinstall_uninstall_failed');
+			}
+			return $package;
+		}
 		if (!$package->isInstallable())
 		{
 			return new BaseObject(-1, 'msg_autoinstall_package_not_installable');
@@ -255,10 +268,6 @@ class AutoinstallAdminController extends Autoinstall
 			return new BaseObject(-1, 'msg_autoinstall_package_already_installed');
 		}
 		if ($mode === 'update' && !$package->isInstalled())
-		{
-			return new BaseObject(-1, 'msg_autoinstall_package_not_installed');
-		}
-		if ($mode === 'uninstall' && !$package->isInstalled())
 		{
 			return new BaseObject(-1, 'msg_autoinstall_package_not_installed');
 		}
