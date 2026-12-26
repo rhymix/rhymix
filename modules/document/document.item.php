@@ -70,13 +70,13 @@ class DocumentItem extends BaseObject
 	 */
 	function __construct($document_srl = 0, $load_extra_vars = true, $reload_counts = true)
 	{
-		$this->document_srl = $document_srl;
+		$this->document_srl = (int)$document_srl;
 		$this->_loadFromDB($load_extra_vars, (bool)$reload_counts);
 	}
 
 	function setDocument($document_srl, $load_extra_vars = true)
 	{
-		$this->document_srl = $document_srl;
+		$this->document_srl = (int)$document_srl;
 		$this->_loadFromDB($load_extra_vars);
 	}
 

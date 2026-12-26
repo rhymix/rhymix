@@ -17,7 +17,7 @@ class CommentController extends Comment
 	 */
 	function procCommentVoteUp()
 	{
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -62,13 +62,17 @@ class CommentController extends Comment
 		$point = 1;
 		$allow_same_ip = ($comment_config->allow_vote_from_same_ip ?? 'N') === 'Y';
 		$output = $this->updateVotedCount($comment_srl, $point, $allow_same_ip);
+		if(!$output->toBool())
+		{
+			return $output;
+		}
 		$this->add('voted_count', $output->get('voted_count'));
 		return $output;
 	}
 
 	function procCommentVoteUpCancel()
 	{
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -141,7 +145,7 @@ class CommentController extends Comment
 	 */
 	function procCommentVoteDown()
 	{
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -186,13 +190,17 @@ class CommentController extends Comment
 		$point = -1;
 		$allow_same_ip = ($comment_config->allow_vote_from_same_ip ?? 'N') === 'Y';
 		$output = $this->updateVotedCount($comment_srl, $point, $allow_same_ip);
+		if(!$output->toBool())
+		{
+			return $output;
+		}
 		$this->add('blamed_count', $output->get('blamed_count'));
 		return $output;
 	}
 
 	function procCommentVoteDownCancel()
 	{
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -357,7 +365,7 @@ class CommentController extends Comment
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
 
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -399,7 +407,7 @@ class CommentController extends Comment
 		}
 
 		// Check if the comment exists and is accessible to the current user.
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if (!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;

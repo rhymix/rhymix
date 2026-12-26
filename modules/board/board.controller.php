@@ -29,6 +29,7 @@ class BoardController extends Board
 
 		// Check document_srl
 		$is_saved_doc = false;
+		$obj->document_srl = intval($obj->document_srl ?? 0);
 		if ($obj->document_srl)
 		{
 			$oDocument = DocumentModel::getDocument($obj->document_srl);
@@ -379,7 +380,7 @@ class BoardController extends Board
 	public function procBoardDeleteDocument()
 	{
 		// get the document_srl
-		$document_srl = Context::get('document_srl');
+		$document_srl = (int)Context::get('document_srl');
 
 		// if the document is not existed
 		if(!$document_srl)
@@ -477,7 +478,7 @@ class BoardController extends Board
 	public function procBoardVoteDocument()
 	{
 		// Check document_srl
-		$document_srl = intval(Context::get('document_srl'));
+		$document_srl = (int)Context::get('document_srl');
 		if (!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -504,7 +505,7 @@ class BoardController extends Board
 		$obj = Context::getRequestVars();
 
 		// Check the document.
-		$oDocument = DocumentModel::getDocument($obj->document_srl);
+		$oDocument = DocumentModel::getDocument(intval($obj->document_srl ?? 0));
 		if(!$oDocument->isExists())
 		{
 			throw new Rhymix\Framework\Exceptions\TargetNotFound;
@@ -571,6 +572,7 @@ class BoardController extends Board
 		}
 
 		// Check comment_srl
+		$obj->comment_srl = intval($obj->comment_srl ?? 0);
 		if ($obj->comment_srl)
 		{
 			$comment = CommentModel::getComment($obj->comment_srl);
@@ -718,7 +720,7 @@ class BoardController extends Board
 	public function procBoardDeleteComment()
 	{
 		// get the comment_srl
-		$comment_srl = Context::get('comment_srl');
+		$comment_srl = (int)Context::get('comment_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -858,7 +860,7 @@ class BoardController extends Board
 	 */
 	public function procBoardDeleteTrackback()
 	{
-		$trackback_srl = Context::get('trackback_srl');
+		$trackback_srl = (int)Context::get('trackback_srl');
 
 		// generate trackback module controller object
 		$oTrackbackController = getController('trackback');
@@ -884,8 +886,8 @@ class BoardController extends Board
 	{
 		// get the id number of the document and the comment
 		$password = Context::get('password');
-		$document_srl = Context::get('document_srl');
-		$comment_srl = Context::get('comment_srl');
+		$document_srl = (int)Context::get('document_srl');
+		$comment_srl = (int)Context::get('comment_srl');
 
 		// if the comment exists
 		if($comment_srl)
