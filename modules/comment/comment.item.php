@@ -35,14 +35,14 @@ class CommentItem extends BaseObject
 	 */
 	function __construct($comment_srl = 0, $columnList = array())
 	{
-		$this->comment_srl = $comment_srl;
+		$this->comment_srl = (int)$comment_srl;
 		$this->columnList = $columnList;
 		$this->_loadFromDB();
 	}
 
 	function setComment($comment_srl)
 	{
-		$this->comment_srl = $comment_srl;
+		$this->comment_srl = (int)$comment_srl;
 		$this->_loadFromDB();
 	}
 

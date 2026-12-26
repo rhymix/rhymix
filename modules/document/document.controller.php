@@ -24,7 +24,7 @@ class DocumentController extends Document
 	 */
 	function procDocumentVoteUp()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -79,7 +79,7 @@ class DocumentController extends Document
 
 	function procDocumentVoteUpCancel()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -151,7 +151,7 @@ class DocumentController extends Document
 	 */
 	function procDocumentVoteDown()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -206,7 +206,7 @@ class DocumentController extends Document
 
 	function procDocumentVoteDownCancel()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -385,7 +385,7 @@ class DocumentController extends Document
 			throw new Rhymix\Framework\Exceptions\MustLogin;
 		}
 
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -428,7 +428,7 @@ class DocumentController extends Document
 		}
 
 		// Check if the document exists and is accessible to the current user.
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -474,7 +474,7 @@ class DocumentController extends Document
 	 */
 	public function procDocumentDeleteTempSaved()
 	{
-		$document_srl = Context::get('document_srl');
+		$document_srl = (int)Context::get('document_srl');
 		if ($document_srl <= 0)
 		{
 		throw new Rhymix\Framework\Exceptions\InvalidRequest;
