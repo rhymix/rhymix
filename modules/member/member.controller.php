@@ -175,7 +175,7 @@ class MemberController extends Member
 		{
 			throw new Rhymix\Framework\Exceptions\TargetNotFound;
 		}
-		if (!$oDocument->isAccessible())
+		if (!$oDocument->isAccessible(true))
 		{
 			throw new Rhymix\Framework\Exception('msg_is_secret');
 		}
