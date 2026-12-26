@@ -298,8 +298,20 @@ class PageAdminController extends Page
 	 */
 	function procPageAdminDelete()
 	{
+		// Check the target module_srl
 		$module_srl = Context::get('module_srl');
-		// Get an original
+		$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
+		if (!$module_info || $module_info->module !== 'page')
+		{
+			throw new Rhymix\Framework\Exceptions\TargetNotFound;
+		}
+		$module_grant = ModuleModel::getGrant($module_info, $this->user);
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
+
+		// Delete the page
 		$oModuleController = getController('module');
 		$output = $oModuleController->deleteModule($module_srl);
 		if(!$output->toBool()) return $output;

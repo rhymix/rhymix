@@ -252,10 +252,22 @@ class BoardAdminController extends Board {
 	/**
 	 * @brief delete the board module
 	 **/
-	function procBoardAdminDeleteBoard() {
+	function procBoardAdminDeleteBoard()
+	{
+		// Check the target module_srl
 		$module_srl = Context::get('module_srl');
+		$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
+		if (!$module_info || $module_info->module !== 'board')
+		{
+			throw new Rhymix\Framework\Exceptions\TargetNotFound;
+		}
+		$module_grant = ModuleModel::getGrant($module_info, $this->user);
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
 
-		// get the current module
+		// Delete the module
 		$oModuleController = getController('module');
 		$output = $oModuleController->deleteModule($module_srl);
 		if(!$output->toBool()) return $output;
