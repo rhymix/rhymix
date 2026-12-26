@@ -137,7 +137,7 @@ class WidgetController extends Widget
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
 		$module_grant = ModuleModel::getGrant($page_info, $logged_info);
-		if (!$module_grant->manager)
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
 		{
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
@@ -151,7 +151,7 @@ class WidgetController extends Widget
 
 		$oDocument = DocumentModel::getDocument($obj->document_srl);
 		$oDocumentController = DocumentController::getInstance();
-		if ($oDocument->isExists())
+		if ($oDocument->isExists() && $oDocument->isGranted())
 		{
 			if ($oDocument->get('module_srl') == $obj->module_srl)
 			{
@@ -186,7 +186,7 @@ class WidgetController extends Widget
 		// Check document
 		$document_srl = Context::get('document_srl');
 		$oDocument = DocumentModel::getDocument($document_srl);
-		if (!$oDocument->isExists())
+		if (!$oDocument->isExists() || !$oDocument->isGranted())
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
 		}
@@ -206,7 +206,7 @@ class WidgetController extends Widget
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
 		$module_grant = ModuleModel::getGrant($page_info, $logged_info);
-		if (!$module_grant->manager)
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
 		{
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
@@ -231,7 +231,7 @@ class WidgetController extends Widget
 		// Check document
 		$document_srl = Context::get('document_srl');
 		$oDocument = DocumentModel::getDocument($document_srl);
-		if (!$oDocument->isExists())
+		if (!$oDocument->isExists() || !$oDocument->isGranted())
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
 		}
@@ -251,7 +251,7 @@ class WidgetController extends Widget
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
 		$module_grant = ModuleModel::getGrant($page_info, $logged_info);
-		if (!$module_grant->manager)
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
 		{
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}

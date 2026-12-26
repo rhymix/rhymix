@@ -9,9 +9,9 @@
 
 		<action name="procWidgetGenerateCode" type="controller" permission="root" />
 		<action name="procWidgetGenerateCodeInPage" type="controller" permission="all-managers" ruleset="generateCodeInPage" />
-		<action name="procWidgetInsertDocument" type="controller" permission="manager" check_var="module_srl" />
-		<action name="procWidgetDeleteDocument" type="controller" permission="manager" check_type="document" check_var="document_srl" />
-		<action name="procWidgetCopyDocument" type="controller" permission="manager" check_type="document" check_var="document_srl" />
+		<action name="procWidgetInsertDocument" type="controller" permission="manager:config:*" check_var="module_srl" />
+		<action name="procWidgetDeleteDocument" type="controller" permission="manager:config:*" check_type="document" check_var="document_srl" />
+		<action name="procWidgetCopyDocument" type="controller" permission="manager:config:*" check_type="document" check_var="document_srl" />
 		<action name="procWidgetGetColorsetList" type="controller" permission="all-managers" />
 		<action name="procWidgetStyleExtraImageUpload" type="controller" permission="all-managers" />
 
