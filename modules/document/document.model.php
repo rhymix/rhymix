@@ -1131,7 +1131,7 @@ class DocumentModel extends Document
 
 		$category_srl = Context::get('category_srl');
 		$category_info = self::getCategory($category_srl);
-		if(!$category_info)
+		if(!$category_info || $category_info->module_srl != $module_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
 		}
