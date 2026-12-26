@@ -33,10 +33,11 @@ class BoardAdminController extends Board {
 		unset($args->board_name);
 
 		// Get existing module info
-		if($args->module_srl)
+		$args->module_srl = intval($args->module_srl);
+		if ($args->module_srl)
 		{
 			$module_info = ModuleModel::getModuleInfoByModuleSrl($args->module_srl);
-			if (!$module_info || $module_info->module !== 'board')
+			if (!$module_info || $module_info->module !== 'board' || $module_info->module_srl != $args->module_srl)
 			{
 				throw new Rhymix\Framework\Exceptions\TargetNotFound;
 			}
@@ -137,12 +138,6 @@ class BoardAdminController extends Board {
 
 		$args->admin_mail = implode(', ', array_map('trim', explode(',', $args->admin_mail ?? '')));
 
-		// if there is an existed module
-		if ($args->module_srl && $module_info->module_srl != $args->module_srl)
-		{
-			unset($args->module_srl);
-		}
-
 		foreach ($args as $key => $value)
 		{
 			if (!in_array($key, ['header_text', 'footer_text', 'mobile_header_text', 'mobile_footer_text']) && !is_int($value) && !is_bool($value))
@@ -157,22 +152,34 @@ class BoardAdminController extends Board {
 			$args->include_modules = $module_info->include_modules;
 			$args->include_days = $module_info->include_days;
 			$args->include_notice = $module_info->include_notice;
+			$args->hide_category = $module_info->hide_category;
+			$args->allow_no_category = $module_info->allow_no_category;
+		}
+		else
+		{
+			$args->include_modules = [];
+			$args->include_days = 0;
+			$args->include_notice = 'N';
+			$args->hide_category = 'N';
+			$args->allow_no_category = 'N';
 		}
 
 		// insert/update the board module based on module_srl
-		if(!$args->module_srl) {
-			$args->hide_category = 'N';
-			$args->allow_no_category = 'N';
+		if (!$args->module_srl)
+		{
 			$output = $oModuleController->insertModule($args);
 			$msg_code = 'success_registed';
-		} else {
-			$args->hide_category = $module_info->hide_category;
-			$args->allow_no_category = $module_info->allow_no_category;
+		}
+		else
+		{
 			$output = $oModuleController->updateModule($args);
 			$msg_code = 'success_updated';
 		}
 
-		if(!$output->toBool()) return $output;
+		if (!$output->toBool())
+		{
+			return $output;
+		}
 
 		// setup list config
 		$list = explode(',',Context::get('list'));
