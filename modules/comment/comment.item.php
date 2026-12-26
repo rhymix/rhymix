@@ -202,6 +202,10 @@ class CommentItem extends BaseObject
 				return false;
 			}
 			$grant = ModuleModel::getGrant($module_info, Context::get('logged_info'));
+			if (isset($grant->access) && $grant->access !== true)
+			{
+				return false;
+			}
 			if (isset($grant->list) && isset($grant->view) && ($grant->list !== true || $grant->view !== true))
 			{
 				return false;
