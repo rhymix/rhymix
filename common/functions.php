@@ -283,12 +283,17 @@ function explode_with_escape(string $delimiter, string $str, int $limit = 0, str
 /**
  * This function unserializes a string, with allowed classes restricted to stdClass.
  *
- * @param string $str
+ * @param ?string $str
  * @param array $allowed_classes (default: ['stdClass'])
  * @return mixed
  */
-function safe_unserialize(string $str, array $allowed_classes = ['stdClass'])
+function safe_unserialize(?string $str, array $allowed_classes = ['stdClass'])
 {
+	if ($str === '' || $str === null)
+	{
+		return null;
+	}
+
 	return unserialize($str, ['allowed_classes' => $allowed_classes]);
 }
 

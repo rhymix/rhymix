@@ -290,7 +290,7 @@ class MemberAdminModel extends Member
 			}
 			elseif (preg_match('/^a:\d+:\{i:/', $formInfo->default_value))
 			{
-				$options = unserialize($formInfo->default_value);
+				$options = safe_unserialize($formInfo->default_value);
 			}
 			else
 			{
