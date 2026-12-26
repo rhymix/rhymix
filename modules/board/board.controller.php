@@ -510,7 +510,7 @@ class BoardController extends Board
 		{
 			throw new Rhymix\Framework\Exceptions\TargetNotFound;
 		}
-		if(!$oDocument->isAccessible())
+		if(!$oDocument->isAccessible(true))
 		{
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}

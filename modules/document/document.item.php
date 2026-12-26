@@ -259,7 +259,7 @@ class DocumentItem extends BaseObject
 			}
 			if (isset($module_info->consultation) && $module_info->consultation === 'Y')
 			{
-				if (empty($grant->manager) && empty($grant->consultation_read) && !$this->isGranted())
+				if (empty($grant->manager) && empty($grant->consultation_read) && !$this->isGranted() && !$this->isNotice())
 				{
 					return false;
 				}
@@ -272,7 +272,7 @@ class DocumentItem extends BaseObject
 		}
 
 		$status_list = DocumentModel::getStatusList();
-		if ($this->get('status') === $status_list['public'])
+		if ($this->get('status') === $status_list['public'] || $this->isNotice())
 		{
 			$this->setAccessible();
 			return true;
