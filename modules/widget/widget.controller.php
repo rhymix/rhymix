@@ -605,8 +605,15 @@ class WidgetController extends Widget
 				case 'widgetContent' :
 					if($args->document_srl)
 					{
-						$oDocument = DocumentModel::getDocument($args->document_srl, false, true);
-						$body = $oDocument->getContent(false, false, false, false);
+						$oDocument = DocumentModel::getDocument($args->document_srl, false, false);
+						if ($oDocument->isAccessible(true))
+						{
+							$body = $oDocument->getContent(false, false, false, false);
+						}
+						else
+						{
+							$body = '';
+						}
 					}
 					else
 					{

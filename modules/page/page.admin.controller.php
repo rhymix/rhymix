@@ -25,7 +25,7 @@ class PageAdminController extends Page
 		$args->mid = $args->page_name ?? '';
 		$args->path = isset($args->path) ? strval($args->path) : '';
 		$args->mpath = isset($args->mpath) ? strval($args->mpath) : '';
-		unset($args->page_name);
+		unset($args->page_name, $args->content, $args->mcontent, $args->document_srl, $args->mdocument_srl);
 
 		// Check existing module
 		if ($mode === 'update')
@@ -41,6 +41,7 @@ class PageAdminController extends Page
 				throw new Rhymix\Framework\Exceptions\NotPermitted;
 			}
 
+			// Preserve existing values
 			$args->module = $module_info->module;
 			$args->module_srl = $module_info->module_srl;
 			$args->page_type = $module_info->page_type;
@@ -127,6 +128,10 @@ class PageAdminController extends Page
 			'mpath' => true,
 			'opage_proc_php' => true,
 			'opage_proc_tpl' => true,
+			'content' => true,
+			'mcontent' => true,
+			'document_srl' => true,
+			'mdocument_srl' => true,
 		];
 		foreach ($args as $key => $val)
 		{
