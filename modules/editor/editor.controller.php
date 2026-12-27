@@ -381,7 +381,30 @@ class EditorController extends Editor
 		$saved_doc = EditorModel::getSavedDoc(null);
 		if ($saved_doc)
 		{
-			FileController::setUploadInfo($editor_sequence, $saved_doc->document_srl, intval($saved_doc->module_srl));
+			// Check file upload grant of module
+			$module_srl = intval($saved_doc->module_srl);
+			$upload_file_grant = ModuleModel::getModulePartConfig('editor', $module_srl)->upload_file_grant ?? [];
+			if ($this->user->isAdmin() || !count($upload_file_grant))
+			{
+				$allow_upload = true;
+			}
+			else
+			{
+				$allow_upload = false;
+				foreach ($this->user->group_list ?: [] as $group_srl => $group_info)
+				{
+					if (in_array($group_srl, $upload_file_grant))
+					{
+						$allow_upload = true;
+						break;
+					}
+				}
+			}
+			if ($allow_upload)
+			{
+				FileController::setUploadInfo($editor_sequence, $saved_doc->document_srl, $module_srl);
+			}
+
 			$this->add('editor_sequence', $editor_sequence);
 			$this->add('key', $primary_key);
 			$this->add('document_srl', $saved_doc->document_srl);

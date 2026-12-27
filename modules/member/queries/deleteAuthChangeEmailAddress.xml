@@ -5,8 +5,7 @@
     <conditions>
         <condition operation="equal" column="member_srl" var="member_srl" notnull="notnull" />
 		<group pipe="and">
-        	<condition operation="equal" column="new_password" default="XE_change_emaill_address" />
-			<condition operation="equal" column="auth_type" default="change_email" pipe="or" />
+			<condition operation="equal" column="auth_type" default="change_email" />
 		</group>
     </conditions>
 </query>
