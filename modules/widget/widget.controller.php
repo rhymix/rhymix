@@ -69,6 +69,22 @@ class WidgetController extends Widget
 	 */
 	function procWidgetGenerateCodeInPage()
 	{
+		// This act is sometimes called with module_srl, which may conflict with mid-level permissions that module.xml specifies.
+		$module_srl = intval(Context::get('module_srl'));
+		if ($module_srl)
+		{
+			$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
+			if (!$module_info)
+			{
+				throw new Rhymix\Framework\Exceptions\TargetNotFound;
+			}
+			$grant = ModuleModel::getGrant($module_info, $this->user);
+			if (!$grant->manager || !$grant->can('config:*'))
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
+		}
+
 		$widget = Context::get('selected_widget');
 		if (!$widget)
 		{

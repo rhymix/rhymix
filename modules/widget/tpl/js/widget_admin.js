@@ -38,6 +38,7 @@ function doDisplaySkinColorset(sel, colorset) {
 	params.selected_widget = get_by_id("fo_widget").selected_widget.value;
 	params.skin = skin;
 	params.colorset = colorset;
+	params.mid = current_mid;
 
 	var response_tags = new Array("error","message","colorset_list");
 
