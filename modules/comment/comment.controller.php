@@ -581,9 +581,9 @@ class CommentController extends Comment
 		if($logged_info->member_srl && !$manual_inserted)
 		{
 			$obj->member_srl = $logged_info->member_srl;
-			$obj->user_id = htmlspecialchars_decode($logged_info->user_id);
-			$obj->user_name = htmlspecialchars_decode($logged_info->user_name);
-			$obj->nick_name = htmlspecialchars_decode($logged_info->nick_name);
+			$obj->user_id = $logged_info->user_id;
+			$obj->user_name = $logged_info->user_name;
+			$obj->nick_name = $logged_info->nick_name;
 			$obj->email_address = $logged_info->email_address;
 			$obj->homepage = $logged_info->homepage;
 		}
@@ -891,8 +891,8 @@ class CommentController extends Comment
 					A new comment on the document \"" . $oDocument->getTitleText() . "\" is waiting for your approval.
 					<br />
 					<br />
-					Author: " . $member_info->nick_name . "
-					<br />Author e-mail: " . $member_info->email_address . "
+					Author: " . escape($member_info->nick_name, false) . "
+					<br />Author e-mail: " . escape($member_info->email_address, false) . "
 					<br />From : <a href=\"" . $url_comment . "\">" . $url_comment . "</a>
 					<br />
 					<br />Comment:
@@ -912,8 +912,8 @@ class CommentController extends Comment
 			else
 			{
 				$mail_content = "
-					Author: " . $member_info->nick_name . "
-					<br />Author e-mail: " . $member_info->email_address . "
+					Author: " . escape($member_info->nick_name, false) . "
+					<br />Author e-mail: " . escape($member_info->email_address, false) . "
 					<br />From : <a href=\"" . $url_comment . "\">" . $url_comment . "</a>
 					<br />
 					<br />Comment:
