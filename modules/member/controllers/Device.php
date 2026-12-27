@@ -3,6 +3,7 @@
 namespace Rhymix\Modules\Member\Controllers;
 
 use Rhymix\Framework\Cookie;
+use Rhymix\Framework\Session;
 
 class Device extends \Member
 {
@@ -253,9 +254,9 @@ class Device extends \Member
 			}
 			else
 			{
-				if(isset($member_info->phone_number))
+				if(isset($member_info->phone_country) && isset($member_info->phone_number))
 				{
-					$user_id = $member_info->phone_number;
+					$user_id = '+' . $member_info->phone_country . '.' . $member_info->phone_number;
 				}
 				else
 				{
@@ -270,6 +271,14 @@ class Device extends \Member
 			}
 			else
 			{
+				$logged_info = \Context::get('logged_info');
+				if ($logged_info->member_srl != $member_info->member_srl)
+				{
+					Session::logout();
+					self::insertAuthLog((int)$member_info->member_srl, 'login_failed', (object)['device_token' => $device_token]);
+					return new \BaseObject(-1, 'LOGIN_FAILED');
+				}
+
 				$member_config = \MemberModel::getMemberConfig();
 				if ($member_config->login_log !== 'N')
 				{

@@ -2175,28 +2175,28 @@ class CommentController extends Comment
 		}
 
 		$commentSrls = Context::get('comment_srls');
-		$commentSrlList = $commentSrls ? explode(',', $commentSrls) : [];
-
+		$commentSrlList = is_array($commentSrls) ? array_values($commentSrls) : explode(',', $commentSrls);
+		$commentSrlList = array_map('intval', $commentSrlList);
+		$commentList = [];
 		if(count($commentSrlList) > 0)
 		{
-			$commentList = CommentModel::getComments($commentSrlList);
-			if(is_array($commentList))
+			foreach (CommentModel::getComments($commentSrlList) as $comment)
 			{
-				foreach($commentList as $value)
-				{
-					$value->content = escape(strip_tags($value->content), false);
-				}
+				$commentList[] = (object)[
+					'comment_srl' => $comment->comment_srl,
+					'content' => $comment->getSummary(100),
+					'nick_name' => $comment->getNickName(),
+					'regdate' => $comment->get('regdate'),
+					'ipaddress' => $comment->get('ipaddress'),
+					'is_secret' => $comment->get('is_secret'),
+					'status' => $comment->get('status'),
+				];
 			}
 		}
 		else
 		{
-			global $lang;
-			$commentList = array();
-			$this->setMessage($lang->no_documents);
+			$this->setMessage(lang('no_documents'));
 		}
-
-		$oSecurity = new Security($commentList);
-		$oSecurity->encodeHTML('..variables.', '..');
 
 		$this->add('comment_list', $commentList);
 	}

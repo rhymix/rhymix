@@ -35,6 +35,14 @@ class FilenameFilter
 		$filename = preg_replace('/\.\.+/', '.', $filename);
 		$filename = preg_replace('/\.\s+([a-z0-9]+)$/i', '.$1', $filename);
 
+		// Truncate filenames over 127 chars long, or extensions over 16 chars long.
+		if (mb_strlen($filename, 'UTF-8') > 127)
+		{
+			$extension = strrchr($filename, '.');
+			if (mb_strlen($extension, 'UTF-8') > 16) $extension = mb_substr($extension, 0, 16);
+			$filename = mb_substr($filename, 0, 127 - mb_strlen($extension)) . $extension;
+		}
+
 		// Remove potentially misleading double extensions.
 		while (true)
 		{
@@ -53,14 +61,6 @@ class FilenameFilter
 		if (strtolower(substr($filename, strlen($filename) - 4)) === '.php')
 		{
 			$filename = substr($filename, 0, strlen($filename) - 4) . '.phps';
-		}
-
-		// Truncate filenames over 127 chars long, or extensions over 16 chars long.
-		if (mb_strlen($filename, 'UTF-8') > 127)
-		{
-			$extension = strrchr($filename, '.');
-			if (mb_strlen($extension, 'UTF-8') > 16) $extension = mb_substr($extension, 0, 16);
-			$filename = mb_substr($filename, 0, 127 - mb_strlen($extension)) . $extension;
 		}
 
 		return $filename;

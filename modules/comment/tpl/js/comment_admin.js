@@ -30,11 +30,8 @@ function getCommentList()
 		if(this.checked) cartList.push(this.value);
 	});
 
-    var params = new Array();
-    var response_tags = ['error','message', 'comment_list'];
-	params["comment_srls"] = cartList.join(",");
-
-    exec_xml('comment','procCommentGetList',params, completeGetCommentList, response_tags);
+    var params = { 'comment_srls': cartList };
+    Rhymix.ajax('comment.procCommentGetList', params, completeGetCommentList);
 }
 
 function completeGetCommentList(ret_obj, response_tags)
@@ -48,8 +45,7 @@ function completeGetCommentList(ret_obj, response_tags)
 	}
 	else
 	{
-		var comment_list = ret_obj['comment_list']['item'];
-		if(!jQuery.isArray(comment_list)) comment_list = [comment_list];
+		var comment_list = ret_obj['comment_list'];
 		for(var x in comment_list)
 		{
 			var objComment = comment_list[x];
