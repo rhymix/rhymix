@@ -576,10 +576,16 @@ class ModuleAdminController extends Module
 	function procModuleAdminModuleGrantSetup()
 	{
 		$module_srls = Context::get('module_srls');
-		if(!$module_srls) throw new Rhymix\Framework\Exceptions\InvalidRequest;
+		if (!$module_srls)
+		{
+			throw new Rhymix\Framework\Exceptions\InvalidRequest;
+		}
 
-		$modules = explode(',',$module_srls);
-		if(count($modules) < 1) throw new Rhymix\Framework\Exceptions\InvalidRequest;
+		$modules = array_map('intval', is_array($module_srls) ? $module_srls : explode(',', $module_srls));
+		if (count($modules) < 1)
+		{
+			throw new Rhymix\Framework\Exceptions\InvalidRequest;
+		}
 
 		$oModuleController = getController('module');
 		$oModuleModel = getModel('module');
@@ -642,9 +648,10 @@ class ModuleAdminController extends Module
 					if(!$output->toBool()) return $output;
 				}
 			}
+
+			Rhymix\Framework\Cache::delete("site_and_module:module_grants:$module_srl");
 		}
 
-		Rhymix\Framework\Cache::delete("site_and_module:module_grants:$module_srl");
 		$this->setMessage('success_registed');
 
 		if(!in_array(Context::getRequestMethod(),array('XMLRPC','JSON')))
