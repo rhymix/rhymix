@@ -3136,9 +3136,13 @@ class MemberController extends Member
 			{
 				return new BaseObject(-1, 'msg_invalid_phone_country');
 			}
-			if ($args->phone_country === 'KOR' && !Rhymix\Framework\Korea::isValidPhoneNumber($args->phone_number))
+			if ($args->phone_country === 'KOR')
 			{
-				return new BaseObject(-1, 'msg_invalid_phone_number');
+				if (!Rhymix\Framework\Korea::isValidPhoneNumber($args->phone_number))
+				{
+					return new BaseObject(-1, 'msg_invalid_phone_number');
+				}
+				$args->phone_number = preg_replace('/[^0-9]/', '', Rhymix\Framework\Korea::formatPhoneNumber($args->phone_number));
 			}
 		}
 		else
@@ -3393,9 +3397,13 @@ class MemberController extends Member
 			{
 				return new BaseObject(-1, 'msg_invalid_phone_country');
 			}
-			if ($args->phone_country === 'KOR' && !Rhymix\Framework\Korea::isValidPhoneNumber($args->phone_number))
+			if ($args->phone_country === 'KOR')
 			{
-				return new BaseObject(-1, 'msg_invalid_phone_number');
+				if (!Rhymix\Framework\Korea::isValidPhoneNumber($args->phone_number))
+				{
+					return new BaseObject(-1, 'msg_invalid_phone_number');
+				}
+				$args->phone_number = preg_replace('/[^0-9]/', '', Rhymix\Framework\Korea::formatPhoneNumber($args->phone_number));
 			}
 		}
 		else
