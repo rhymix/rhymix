@@ -9,8 +9,8 @@
 		<action name="dispDocumentManageDocument" type="view" permission="all-managers" meta-noindex="true" />
 
 		<action name="getDocumentMenu" type="model" />
-		<action name="getDocumentCategories" type="model" permission="all-managers" />
-		<action name="getDocumentCategoryTree" type="model" permission="all-managers" />
+		<action name="getDocumentCategories" type="model" permission="manager:config:*" check_var="module_srl" />
+		<action name="getDocumentCategoryTree" type="model" permission="manager:config:*" check_var="module_srl" />
 		<action name="getDocumentCategoryTplInfo" type="model" permission="manager:config:*" check_var="module_srl" />
 		<action name="getDocumentVotedMemberList" type="model" permission="root" />
 
