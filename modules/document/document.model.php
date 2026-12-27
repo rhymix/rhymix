@@ -1011,10 +1011,24 @@ class DocumentModel extends Document
 	 */
 	public function getDocumentCategories()
 	{
-		if(!Context::get('is_logged')) throw new Rhymix\Framework\Exceptions\NotPermitted;
+		// Check module
 		$module_srl = intval(Context::get('module_srl'));
-		$categories= self::getCategoryList($module_srl);
+		$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
+		if (!$module_info)
+		{
+			throw new Rhymix\Framework\Exceptions\TargetNotFound;
+		}
+
+		// Check permissions
+		$grant = ModuleModel::getGrant($module_info, $this->user);
+		if (!$grant->manager || !$grant->can('config:*'))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
+
+		$categories = self::getCategoryList($module_srl);
 		$lang = Context::get('lang');
+
 		// No additional category
 		$output = "0,0,{$lang->none_category}\n";
 		if($categories)
@@ -1032,11 +1046,22 @@ class DocumentModel extends Document
 	 */
 	public function getDocumentCategoryTree()
 	{
-		$module_srl = Context::get('module_srl');
-		if ($module_srl <= 0)
+		// Check module
+		$module_srl = intval(Context::get('module_srl'));
+		$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
+		if (!$module_info)
 		{
 			throw new Rhymix\Framework\Exceptions\TargetNotFound;
 		}
+
+		// Check permissions
+		$grant = ModuleModel::getGrant($module_info, $this->user);
+		if (!$grant->manager || !$grant->can('config:*'))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
+
+		// Check category cache file
 		$filename = self::getCategoryPhpFile($module_srl);
 		if (!$filename)
 		{
@@ -1125,9 +1150,13 @@ class DocumentModel extends Document
 		// Get information on the menu for the parameter settings
 		$module_srl = Context::get('module_srl');
 		$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
+
 		// Check permissions
-		$grant = ModuleModel::getGrant($module_info, Context::get('logged_info'));
-		if(!$grant->manager) throw new Rhymix\Framework\Exceptions\NotPermitted;
+		$grant = ModuleModel::getGrant($module_info, $this->user);
+		if (!$grant->manager || !$grant->can('config:*'))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
 
 		$category_srl = Context::get('category_srl');
 		$category_info = self::getCategory($category_srl);
