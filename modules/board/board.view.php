@@ -1079,7 +1079,7 @@ class BoardView extends Board
 		if(!empty($this->module_info->use_status))
 		{
 			$statusNameList = DocumentModel::getStatusNameList();
-			$statusList = explode('|@|', $this->module_info->use_status);
+			$statusList = is_array($this->module_info->use_status) ? $this->module_info->use_status : explode('|@|', $this->module_info->use_status);
 
 			if(is_array($statusList))
 			{
