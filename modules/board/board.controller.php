@@ -331,6 +331,32 @@ class BoardController extends Board
 			}
 		}
 
+		// Check document protection rules
+		$module_info = ModuleModel::getModuleInfoByModuleSrl($oDocument->get('module_srl'));
+		$module_grant = ModuleModel::getGrant($module_info, $this->user);
+		BoardModel::fixModuleConfig($module_info);
+		if (!$module_grant->manager)
+		{
+			// Protect document by comment
+			if ($module_info->protect_content == 'Y' || $module_info->protect_update_content == 'Y')
+			{
+				$comment_limit = $module_info->protect_update_content_limit ?? 1;
+				if ($oDocument->get('comment_count') >= $comment_limit)
+				{
+					throw new Rhymix\Framework\Exception(sprintf(lang('msg_protect_update_content'), $comment_limit));
+				}
+			}
+
+			// Protect document by date
+			if ($module_info->protect_document_regdate > 0)
+			{
+				if ($oDocument->get('regdate') < date('YmdHis', strtotime('-' . $module_info->protect_document_regdate . ' day')))
+				{
+					throw new Rhymix\Framework\Exception(sprintf(lang('msg_protect_regdate_document'), $module_info->protect_document_regdate));
+				}
+			}
+		}
+
 		$obj = new stdClass();
 		$obj->title = $update_log->title;
 		$obj->document_srl = $update_log->document_srl;
