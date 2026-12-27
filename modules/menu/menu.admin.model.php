@@ -184,7 +184,7 @@ class MenuAdminModel extends Menu
 		if($node->group_srls) $node->group_srls = explode(',',$node->group_srls);
 		else $node->group_srls = array();
 
-		$tmp_name = unserialize($node->name);
+		$tmp_name = safe_unserialize($node->name);
 		if($tmp_name && count($tmp_name))
 		{
 			$selected_lang = array();

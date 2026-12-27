@@ -4,7 +4,6 @@
 		<rule name="mid" type="regex" test="/^[a-z][a-z0-9_-]+(\/[a-z][a-z0-9_-]+)*$/i" />
     </customrules>
     <fields>
-		<field name="page_name" required="true" length=":40" rule="mid" />
 		<field name="browser_title" required="true" length=":250" />
 		<field name="path">
 			<if test="$page_type == 'OUTSIDE'" attr="required" value="true" />

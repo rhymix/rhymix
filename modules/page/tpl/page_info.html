@@ -15,7 +15,7 @@
 		<label class="x_control-label">{$lang->page_type}</label>
 		<div class="x_controls" style="padding-top:4px">{$lang->page_type_name[$module_info->page_type]}</div>
 	</div>
-	<div class="x_control-group">
+	<div class="x_control-group" cond="$logged_info->is_admin == 'Y'">
 		<label class="x_control-label" for="page_name">{$lang->url}</label>
 		<div class="x_controls">
 			<select name="domain_srl" id="domain_srl">

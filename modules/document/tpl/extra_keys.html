@@ -31,7 +31,7 @@
 			<div class="x_control-group">
 				<label class="x_control-label" for="lang_name">{$lang->column_name}</label>
 				<div class="x_controls">
-					<input type="text" name="name" id="name" value="<!--@if(strpos($selected_var->name, '$user_lang->') === false)-->{$selected_var->name}<!--@else-->{escape($selected_var->name, false)}<!--@end-->" class="lang_code" />
+					<input type="text" name="name" id="name" value="{escape($selected_var->name, false)}" class="lang_code" />
 					<p class="x_help-block">{$lang->about_extra_vars_column_name}</p>
 				</div>
 			</div>
@@ -61,21 +61,21 @@
 			<div class="x_control-group" data-invisible-types="file">
 				<label class="x_control-label" for="default">{$lang->default_value}</label>
 				<div class="x_controls">
-					<input type="text" name="default" id="default" value="{$selected_var ? $selected_var->getDefaultValue() : ''}" />
+					<input type="text" name="default" id="default" value="{$selected_var ? escape($selected_var->getDefaultValue(), false) : ''}" />
 					<p class="x_help-block">{$lang->about_extra_vars_default_value}</p>
 				</div>
 			</div>
 			<div class="x_control-group" data-visible-types="select,radio,checkbox">
 				<label class="x_control-label" for="default">{$lang->extra_vars_options}</label>
 				<div class="x_controls">
-					<textarea type="text" name="options" id="options">{$selected_var ? implode("\n", $selected_var->getOptions()) : ''}</textarea>
+					<textarea type="text" name="options" id="options">{$selected_var ? escape(implode("\n", $selected_var->getOptions()), false) : ''}</textarea>
 					<p class="x_help-block">{$lang->about_extra_vars_options}</p>
 				</div>
 			</div>
 			<div class="x_control-group">
 				<label class="x_control-label" for="lang_desc">{$lang->description}</label>
 				<div class="x_controls">
-					<textarea type="text" name="desc" id="desc" class="lang_code"><!--@if(strpos($selected_var->desc, '$user_lang->') === false)-->{$selected_var->desc}<!--@else-->{escape($selected_var->desc, false)}<!--@end--></textarea>
+					<textarea type="text" name="desc" id="desc" class="lang_code">{escape($selected_var->desc, false)}</textarea>
 					<p class="x_help-block">{$lang->about_extra_vars_description}</p>
 				</div>
 			</div>
@@ -142,12 +142,12 @@
 					</div>
 				</td>
 				<td>{$val->eid}</td>
-				<td class="nowr"><strong>{$val->name}</strong></td>
+				<td class="nowr"><strong>{escape($val->name, false, true)}</strong></td>
 				<td class="nowr">{$lang->column_type_list[$val->type]}</td>
-				<td>{$val->getDefaultValue()}</td>
+				<td>{escape($val->getDefaultValue(), false, true)}</td>
 				<td>
 					<span style="display:block; max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-						{implode(', ', $val->getOptions())}
+						{escape(implode(', ', $val->getOptions()), false, true)}
 					</span>
 				</td>
 				<td class="nowr"><!--@if($val->is_required=='Y')--><strong>Y</strong><!--@else-->N<!--@end--></td>

@@ -154,8 +154,21 @@ class EditorController extends Editor
 			}
 		}
 
+		// Normalize types and sanitize values.
+		foreach ($config as $key => $value)
+		{
+			if (preg_match('/editor_(skin|colorset|height|toolbar)$/', $key, $matches))
+			{
+				$config->{$key} = $matches[1] === 'height' ? intval($value) : preg_replace('/[^a-zA-Z0-9._-]/', '', $value);
+			}
+			elseif (!is_int($value) && !is_bool($value))
+			{
+				$config->{$key} = is_array($value) ? array_map('escape', $value) : escape($value);
+			}
+		}
+
 		// Save settings.
-		$oModuleController = getController('module');
+		$oModuleController = ModuleController::getInstance();
 		foreach ($module_srl as $srl)
 		{
 			$oModuleController->insertModulePartConfig('editor', $srl, $config);

@@ -24,7 +24,7 @@ class DocumentController extends Document
 	 */
 	function procDocumentVoteUp()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -79,7 +79,7 @@ class DocumentController extends Document
 
 	function procDocumentVoteUpCancel()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -151,7 +151,7 @@ class DocumentController extends Document
 	 */
 	function procDocumentVoteDown()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -206,7 +206,7 @@ class DocumentController extends Document
 
 	function procDocumentVoteDownCancel()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -385,7 +385,7 @@ class DocumentController extends Document
 			throw new Rhymix\Framework\Exceptions\MustLogin;
 		}
 
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -428,7 +428,7 @@ class DocumentController extends Document
 		}
 
 		// Check if the document exists and is accessible to the current user.
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -474,7 +474,7 @@ class DocumentController extends Document
 	 */
 	public function procDocumentDeleteTempSaved()
 	{
-		$document_srl = Context::get('document_srl');
+		$document_srl = (int)Context::get('document_srl');
 		if ($document_srl <= 0)
 		{
 		throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -688,6 +688,10 @@ class DocumentController extends Document
 		if (!is_string($obj->extra_vars))
 		{
 			$obj->extra_vars = serialize($obj->extra_vars);
+		}
+		elseif (!str_starts_with($obj->extra_vars, 'O:8:"stdClass":'))
+		{
+			$obj->extra_vars = serialize(new stdClass);
 		}
 
 		// Remove the columns for automatic saving
@@ -1109,9 +1113,16 @@ class DocumentController extends Document
 		}
 
 		// Serialize the $extra_vars
-		if (isset($obj->extra_vars) && !is_string($obj->extra_vars))
+		if (isset($obj->extra_vars))
 		{
-			$obj->extra_vars = serialize($obj->extra_vars);
+			if (!is_string($obj->extra_vars))
+			{
+				$obj->extra_vars = serialize($obj->extra_vars);
+			}
+			elseif (!str_starts_with($obj->extra_vars, 'O:8:"stdClass":'))
+			{
+				$obj->extra_vars = null;
+			}
 		}
 
 		// Remove the columns for automatic saving
@@ -3791,7 +3802,7 @@ class DocumentController extends Document
 			}
 
 			$module_grant = ModuleModel::getGrant($module_info, $logged_info);
-			if (!$module_grant->manager)
+			if (!$module_grant->manager || !$module_grant->can('config:*'))
 			{
 				throw new Rhymix\Framework\Exceptions\NotPermitted;
 			}
@@ -3800,33 +3811,22 @@ class DocumentController extends Document
 		}
 
 		$document_config = new stdClass();
-		$document_config->use_history = Context::get('use_history');
-		if(!$document_config->use_history) $document_config->use_history = 'N';
-
-		$document_config->use_vote_up = Context::get('use_vote_up');
-		if(!$document_config->use_vote_up) $document_config->use_vote_up = 'Y';
-
-		$document_config->use_vote_down = Context::get('use_vote_down');
-		if(!$document_config->use_vote_down) $document_config->use_vote_down = 'Y';
-
-		$document_config->allow_vote_from_same_ip = Context::get('allow_vote_from_same_ip');
-		if(!$document_config->allow_vote_from_same_ip) $document_config->allow_vote_from_same_ip = 'N';
-
-		$document_config->allow_vote_cancel = Context::get('allow_vote_cancel');
-		if(!$document_config->allow_vote_cancel) $document_config->allow_vote_cancel = 'N';
-
-		$document_config->allow_vote_non_member = Context::get('allow_vote_non_member');
-		if(!$document_config->allow_vote_non_member) $document_config->allow_vote_non_member = 'N';
-
-		$document_config->allow_declare_from_same_ip = Context::get('allow_declare_from_same_ip');
-		if(!$document_config->allow_declare_from_same_ip) $document_config->allow_declare_from_same_ip = 'N';
-
-		$document_config->allow_declare_cancel = Context::get('allow_declare_cancel');
-		if(!$document_config->allow_declare_cancel) $document_config->allow_declare_cancel = 'N';
-
+		$document_config->use_history = Context::get('use_history') === 'Y' ? 'Y' : 'N';
+		$document_config->use_vote_up = in_array(Context::get('use_vote_up'), ['Y', 'N', 'S']) ? Context::get('use_vote_up') : 'Y';
+		$document_config->use_vote_down = in_array(Context::get('use_vote_down'), ['Y', 'N', 'S']) ? Context::get('use_vote_down') : 'Y';
+		$document_config->allow_vote_from_same_ip = Context::get('allow_vote_from_same_ip') === 'Y' ? 'Y' : 'N';
+		$document_config->allow_vote_cancel = Context::get('allow_vote_cancel') === 'Y' ? 'Y' : 'N';
+		$document_config->allow_vote_non_member = Context::get('allow_vote_non_member') === 'Y' ? 'Y' : 'N';
+		$document_config->allow_declare_from_same_ip = Context::get('allow_declare_from_same_ip') === 'Y' ? 'Y' : 'N';
+		$document_config->allow_declare_cancel = Context::get('allow_declare_cancel') === 'Y' ? 'Y' : 'N';
 		$document_config->declared_message = Context::get('declared_message');
-		if(!is_array($document_config->declared_message)) $document_config->declared_message = array();
-		$document_config->declared_message = array_values($document_config->declared_message);
+		if (!is_array($document_config->declared_message))
+		{
+			$document_config->declared_message = array();
+		}
+		$document_config->declared_message = array_values(array_map(function($v) {
+			return escape(trim($v));
+		}, $document_config->declared_message));
 
 		$oModuleController = ModuleController::getInstance();
 		foreach ($module_srl as $srl)

@@ -76,6 +76,7 @@ class FileAdminController extends File
 		$config->image_autoconv = [];
 		foreach (Context::get('image_autoconv') ?: [] as $source_type => $target_type)
 		{
+			$source_type = preg_replace('/[^a-z0-9_-]/', '', strtolower(trim($source_type)));
 			if (in_array($target_type, ['Y', 'N']))
 			{
 				$config->image_autoconv[$source_type] = tobool($target_type);
@@ -140,7 +141,7 @@ class FileAdminController extends File
 		if ($config->allowed_extensions)
 		{
 			$config->allowed_extensions = array_filter(array_map('trim', explode(',', $config->allowed_extensions)), function($str) {
-				return $str !== '*';
+				return $str !== '*' && preg_match('/^[a-z0-9_-]+$/', $str);
 			});
 			$config->allowed_filetypes = implode(';', array_map(function($ext) {
 				return '*.' . $ext;
@@ -230,10 +231,36 @@ class FileAdminController extends File
 	 */
 	function procFileAdminInsertModuleConfig()
 	{
+		$target_module_srl = Context::get('target_module_srl');
+		$target_module_srl = array_map('trim', explode(',', $target_module_srl));
+		$module_srl = array();
+		foreach ($target_module_srl as $srl)
+		{
+			if (!$srl) continue;
+
+			$module_info = ModuleModel::getModuleInfoByModuleSrl($srl);
+			if (!$module_info->module_srl)
+			{
+				throw new Rhymix\Framework\Exceptions\InvalidRequest;
+			}
+
+			$module_grant = ModuleModel::getGrant($module_info, $this->user);
+			if (!$module_grant->manager || !$module_grant->can('config:*'))
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
+
+			$module_srl[] = $srl;
+		}
+
 		$config = new stdClass;
+		$config->use_default_file_config = 'Y';
+		$config->use_image_default_file_config = 'Y';
+		$config->use_video_default_file_config = 'Y';
+		$config->image_autoconv = [];
 
 		// Default
-		if(!Context::get('use_default_file_config'))
+		if (!Context::get('use_default_file_config'))
 		{
 			$config->use_default_file_config = 'N';
 			$config->allowed_filesize = intval(Context::get('allowed_filesize'));
@@ -255,7 +282,7 @@ class FileAdminController extends File
 			if ($config->allowed_extensions)
 			{
 				$config->allowed_extensions = array_filter(array_map('trim', explode(',', $config->allowed_extensions)), function($str) {
-					return $str !== '*';
+					return $str !== '*' && preg_match('/^[a-z0-9_-]+$/', $str);
 				});
 				$config->allowed_filetypes = implode(';', array_map(function($ext) {
 					return '*.' . $ext;
@@ -274,6 +301,7 @@ class FileAdminController extends File
 			$config->use_image_default_file_config = 'N';
 			foreach (Context::get('image_autoconv') ?: [] as $source_type => $target_type)
 			{
+				$source_type = preg_replace('/[^a-z0-9_-]+/', '', strtolower(trim($source_type)));
 				if (in_array($target_type, ['Y', 'N']))
 				{
 					$config->image_autoconv[$source_type] = tobool($target_type);
@@ -308,12 +336,27 @@ class FileAdminController extends File
 		// Unset pre-conversion type setting #2707
 		unset($config->pre_conversion_types);
 
-		// Update
-		$oModuleController = getController('module');
-		foreach(explode(',', Context::get('target_module_srl')) as $module_srl)
+		// Normalize types and sanitize values.
+		foreach ($config as $key => $value)
 		{
-			$output = $oModuleController->insertModulePartConfig('file', trim($module_srl), $config);
-			if(!$output->toBool())
+			if (is_array($value))
+			{
+				$config->{$key} = array_map(function($v) {
+					return (!is_int($v) && !is_bool($v)) ? escape($v) : $v;
+				}, $value);
+			}
+			elseif (!is_int($value) && !is_bool($value))
+			{
+				$config->{$key} = escape($value);
+			}
+		}
+
+		// Update
+		$oModuleController = ModuleController::getInstance();
+		foreach ($module_srl as $srl)
+		{
+			$output = $oModuleController->insertModulePartConfig('file', $srl, $config);
+			if (!$output->toBool())
 			{
 				return $output;
 			}

@@ -16,7 +16,9 @@ class PageAdminView extends Page
 	function init()
 	{
 		// Pre-check if module_srl exists. Set module_info if exists
-		$module_srl = Context::get('module_srl');
+		$module_srl = $this->module_srl ?: Context::get('module_srl');
+		Context::set('module_srl', $module_srl);
+
 		// module_srl two come over to save the module, putting the information in advance
 		if($module_srl)
 		{
@@ -96,8 +98,11 @@ class PageAdminView extends Page
 		// Get module_srl by GET parameter
 		$module_srl = Context::get('module_srl');
 		$module_info = Context::get('module_info');
-		// If you do not value module_srl just showing the index page
-		if(!$module_srl) return $this->dispPageAdminContent();
+		if (!$module_srl)
+		{
+			throw new Rhymix\Framework\Exceptions\InvalidRequest;
+		}
+
 		// If the layout is destined to add layout information haejum (layout_title, layout)
 		if($module_info->layout_srl > 0)
 		{
@@ -111,9 +116,9 @@ class PageAdminView extends Page
 
 		$mobile_layout_list = LayoutModel::getLayoutList(0,"M");
 		Context::set('mlayout_list', $mobile_layout_list);
-		// Set a template file
 
-		if($this->module_info->page_type == 'ARTICLE')
+		// Set a template file
+		if ($module_info->page_type === 'ARTICLE')
 		{
 			$skin_list = ModuleModel::getSkins($this->module_path);
 			Context::set('skin_list',$skin_list);
@@ -154,12 +159,11 @@ class PageAdminView extends Page
 
 	function dispPageAdminMobileContent()
 	{
-		if ($this->module_info->page_type == 'OUTSIDE')
+		if ($this->module_info->page_type === 'OUTSIDE')
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
 		}
-
-		if (isset($this->module_srl) && $this->module_srl)
+		if ($this->module_srl)
 		{
 			Context::set('module_srl', $this->module_srl);
 		}
@@ -215,6 +219,10 @@ class PageAdminView extends Page
 		{
 			$this->_setArticleTypeContentModify();
 		}
+		else
+		{
+			throw new Rhymix\Framework\Exceptions\InvalidRequest;
+		}
 
 		Context::set('module_info', $this->module_info);
 	}
@@ -260,8 +268,6 @@ class PageAdminView extends Page
 
 	function _setArticleTypeContentModify($isMobile = false)
 	{
-		$oDocument = DocumentModel::getDocument(0);
-
 		if($isMobile)
 		{
 			Context::set('isMobile', 'Y');
@@ -273,20 +279,29 @@ class PageAdminView extends Page
 			$target = 'document_srl';
 		}
 
-		if($this->module_info->{$target})
+		if ($this->module_info->{$target})
 		{
 			$document_srl = $this->module_info->{$target};
-			$oDocument->setDocument($document_srl);
+			$oDocument = DocumentModel::getDocument($document_srl);
+			if ($oDocument->get('module_srl') != $this->module_info->module_srl || !$oDocument->isGranted())
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
 			Context::set('document_srl', $document_srl);
 		}
-		else if(Context::get('document_srl'))
+		elseif (Context::get('document_srl'))
 		{
 			$document_srl = Context::get('document_srl');
-			$oDocument->setDocument($document_srl);
+			$oDocument = DocumentModel::getDocument($document_srl);
+			if ($oDocument->get('module_srl') != $this->module_info->module_srl || !$oDocument->isGranted())
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
 			Context::set('document_srl', $document_srl);
 		}
 		else
 		{
+			$oDocument = DocumentModel::getDocument(0);
 			$oDocument->add('module_srl', $this->module_info->module_srl);
 		}
 

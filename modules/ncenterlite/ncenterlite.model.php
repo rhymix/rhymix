@@ -287,7 +287,7 @@ class NcenterliteModel extends Ncenterlite
 			$v->url = getUrl(['module' => 'ncenterlite', 'act' => 'procNcenterliteRedirect', 'notify' => $v->notify]);
 			if (isset($v->data))
 			{
-				$v->data = is_string($v->data) ? unserialize($v->data) : $v->data;
+				$v->data = is_string($v->data) ? safe_unserialize($v->data) : $v->data;
 			}
 			else
 			{
@@ -621,7 +621,7 @@ class NcenterliteModel extends Ncenterlite
 			// Other.
 			case 'U':
 			default:
-				return $this->getNotifyTypeString($notification->notify_type, unserialize($notification->target_body)) ?: lang('ncenterlite');
+				return $this->getNotifyTypeString($notification->notify_type, safe_unserialize($notification->target_body)) ?: lang('ncenterlite');
 		}
 
 		$config = $this->getConfig();

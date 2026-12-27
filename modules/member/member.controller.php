@@ -175,7 +175,7 @@ class MemberController extends Member
 		{
 			throw new Rhymix\Framework\Exceptions\TargetNotFound;
 		}
-		if (!$oDocument->isAccessible())
+		if (!$oDocument->isAccessible(true))
 		{
 			throw new Rhymix\Framework\Exception('msg_is_secret');
 		}
@@ -1114,7 +1114,7 @@ class MemberController extends Member
 
 		// Get existing extra vars
 		$output = executeQuery('member.getMemberInfoByMemberSrl', ['member_srl' => $args->member_srl], ['extra_vars']);
-		$extra_vars = ($output->data && $output->data->extra_vars) ? unserialize($output->data->extra_vars) : new stdClass;
+		$extra_vars = ($output->data && $output->data->extra_vars) ? safe_unserialize($output->data->extra_vars) : new stdClass;
 		foreach(self::NOUSE_EXTRA_VARS as $key)
 		{
 			unset($extra_vars->$key);
@@ -3598,7 +3598,7 @@ class MemberController extends Member
 			return $output;
 		}
 
-		$extra_vars = $output->data->extra_vars ? unserialize($output->data->extra_vars) : new stdClass;
+		$extra_vars = $output->data->extra_vars ? safe_unserialize($output->data->extra_vars) : new stdClass;
 		foreach ($values as $key => $val)
 		{
 			$extra_vars->{$key} = $val;

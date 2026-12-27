@@ -70,13 +70,13 @@ class DocumentItem extends BaseObject
 	 */
 	function __construct($document_srl = 0, $load_extra_vars = true, $reload_counts = true)
 	{
-		$this->document_srl = $document_srl;
+		$this->document_srl = (int)$document_srl;
 		$this->_loadFromDB($load_extra_vars, (bool)$reload_counts);
 	}
 
 	function setDocument($document_srl, $load_extra_vars = true)
 	{
-		$this->document_srl = $document_srl;
+		$this->document_srl = (int)$document_srl;
 		$this->_loadFromDB($load_extra_vars);
 	}
 
@@ -249,13 +249,17 @@ class DocumentItem extends BaseObject
 				return false;
 			}
 			$grant = ModuleModel::getGrant($module_info, Context::get('logged_info'));
+			if (isset($grant->access) && $grant->access !== true)
+			{
+				return false;
+			}
 			if (isset($grant->list) && isset($grant->view) && ($grant->list !== true || $grant->view !== true))
 			{
 				return false;
 			}
 			if (isset($module_info->consultation) && $module_info->consultation === 'Y')
 			{
-				if (empty($grant->manager) && empty($grant->consultation_read) && !$this->isGranted())
+				if (empty($grant->manager) && empty($grant->consultation_read) && !$this->isGranted() && !$this->isNotice())
 				{
 					return false;
 				}
@@ -268,7 +272,7 @@ class DocumentItem extends BaseObject
 		}
 
 		$status_list = DocumentModel::getStatusList();
-		if ($this->get('status') === $status_list['public'])
+		if ($this->get('status') === $status_list['public'] || $this->isNotice())
 		{
 			$this->setAccessible();
 			return true;
@@ -977,8 +981,16 @@ class DocumentItem extends BaseObject
 
 	function getExtraVarsValue($key)
 	{
-		$extra_vals = unserialize($this->get('extra_vars'));
-		return $extra_vals->$key;
+		$legacy_extra_vars = $this->get('extra_vars');
+		if (is_string($legacy_extra_vars) && $legacy_extra_vars !== '')
+		{
+			$extra_vals = safe_unserialize($legacy_extra_vars);
+			return $extra_vals->$key ?? null;
+		}
+		else
+		{
+			return null;
+		}
 	}
 
 	function getCommentCount()

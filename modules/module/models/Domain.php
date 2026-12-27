@@ -180,6 +180,7 @@ class Domain extends ModuleInfo
 				$domain_info = array_first($output->data);
 				if ($domain_info->domain === $domain_name)
 				{
+					$domain_info->is_default_replaced = 'N';
 					Cache::set($cache_key, $domain_info, 0, true);
 				}
 				else
@@ -235,7 +236,11 @@ class Domain extends ModuleInfo
 		$domain_info = $domain_name ? self::getDomainByDomainName($domain_name) : null;
 
 		// Fall back to the default domain, or create one if it does not exist.
-		if (!$domain_info)
+		if ($domain_info)
+		{
+			$domain_info->is_default_replaced = 'N';
+		}
+		else
 		{
 			$domain_info = self::getDefaultDomain();
 			if (!$domain_info)

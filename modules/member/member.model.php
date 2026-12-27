@@ -507,7 +507,7 @@ class MemberModel extends Member
 			$info->group_list = self::getMemberGroups($info->member_srl);
 			$info->is_site_admin = ModuleModel::isSiteAdmin($info) ? true : false;
 
-			$extra_vars = unserialize($info->extra_vars);
+			$extra_vars = safe_unserialize($info->extra_vars);
 			unset($info->extra_vars);
 			if($extra_vars)
 			{
@@ -839,7 +839,7 @@ class MemberModel extends Member
 					}
 					elseif (preg_match('/^a:\d+:\{i:/', $join_form->default_value))
 					{
-						$join_form->options = unserialize($join_form->default_value);
+						$join_form->options = safe_unserialize($join_form->default_value);
 						$join_form->default_value = '';
 					}
 				}
@@ -984,7 +984,7 @@ class MemberModel extends Member
 			}
 			elseif (preg_match('/^a:\d+:\{i:/', $join_form->default_value))
 			{
-				$join_form->options = unserialize($join_form->default_value);
+				$join_form->options = safe_unserialize($join_form->default_value);
 				$join_form->default_value = '';
 			}
 		}

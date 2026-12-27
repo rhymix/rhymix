@@ -17,7 +17,7 @@ class CommentController extends Comment
 	 */
 	function procCommentVoteUp()
 	{
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -62,13 +62,17 @@ class CommentController extends Comment
 		$point = 1;
 		$allow_same_ip = ($comment_config->allow_vote_from_same_ip ?? 'N') === 'Y';
 		$output = $this->updateVotedCount($comment_srl, $point, $allow_same_ip);
+		if(!$output->toBool())
+		{
+			return $output;
+		}
 		$this->add('voted_count', $output->get('voted_count'));
 		return $output;
 	}
 
 	function procCommentVoteUpCancel()
 	{
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -141,7 +145,7 @@ class CommentController extends Comment
 	 */
 	function procCommentVoteDown()
 	{
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -186,13 +190,17 @@ class CommentController extends Comment
 		$point = -1;
 		$allow_same_ip = ($comment_config->allow_vote_from_same_ip ?? 'N') === 'Y';
 		$output = $this->updateVotedCount($comment_srl, $point, $allow_same_ip);
+		if(!$output->toBool())
+		{
+			return $output;
+		}
 		$this->add('blamed_count', $output->get('blamed_count'));
 		return $output;
 	}
 
 	function procCommentVoteDownCancel()
 	{
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -357,7 +365,7 @@ class CommentController extends Comment
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
 
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -399,7 +407,7 @@ class CommentController extends Comment
 		}
 
 		// Check if the comment exists and is accessible to the current user.
-		$comment_srl = Context::get('target_srl');
+		$comment_srl = (int)Context::get('target_srl');
 		if (!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -2100,7 +2108,7 @@ class CommentController extends Comment
 			}
 
 			$module_grant = ModuleModel::getGrant($module_info, $logged_info);
-			if (!$module_grant->manager)
+			if (!$module_grant->manager || !$module_grant->can('config:*'))
 			{
 				throw new Rhymix\Framework\Exceptions\NotPermitted;
 			}
@@ -2109,60 +2117,26 @@ class CommentController extends Comment
 		}
 
 		$comment_config = new stdClass();
-		$comment_config->comment_count = (int) Context::get('comment_count');
-		if(!$comment_config->comment_count)
-		{
-			$comment_config->comment_count = 50;
-		}
-		$comment_config->comment_page_count = (int) Context::get('comment_page_count');
-		if(!$comment_config->comment_page_count)
-		{
-			$comment_config->comment_page_count = 10;
-		}
+		$comment_config->comment_count = (int)Context::get('comment_count') ?: 50;
+		$comment_config->comment_page_count = (int)Context::get('comment_page_count') ?: 10;
 		$comment_config->max_thread_depth = (int)Context::get('max_thread_depth') ?: 0;
-
-		$comment_config->default_page = Context::get('default_page');
-		if($comment_config->default_page !== 'first')
-		{
-			$comment_config->default_page = 'last';
-		}
-
-		$comment_config->use_vote_up = Context::get('use_vote_up');
-		if(!$comment_config->use_vote_up)
-		{
-			$comment_config->use_vote_up = 'Y';
-		}
-
-		$comment_config->use_vote_down = Context::get('use_vote_down');
-		if(!$comment_config->use_vote_down)
-		{
-			$comment_config->use_vote_down = 'Y';
-		}
-
-		$comment_config->allow_vote_from_same_ip = Context::get('allow_vote_from_same_ip');
-		if(!$comment_config->allow_vote_from_same_ip) $comment_config->allow_vote_from_same_ip = 'N';
-
-		$comment_config->allow_vote_cancel = Context::get('allow_vote_cancel');
-		if(!$comment_config->allow_vote_cancel) $comment_config->allow_vote_cancel = 'N';
-
-		$comment_config->allow_vote_non_member = Context::get('allow_vote_non_member');
-		if(!$comment_config->allow_vote_non_member) $comment_config->allow_vote_non_member = 'N';
-
-		$comment_config->allow_declare_from_same_ip = Context::get('allow_declare_from_same_ip');
-		if(!$comment_config->allow_declare_from_same_ip) $comment_config->allow_declare_from_same_ip = 'N';
-
-		$comment_config->allow_declare_cancel = Context::get('allow_declare_cancel');
-		if(!$comment_config->allow_declare_cancel) $comment_config->allow_declare_cancel = 'N';
-
+		$comment_config->default_page = Context::get('default_page') === 'first' ? 'first' : 'last';
+		$comment_config->use_comment_validation = Context::get('use_comment_validation') === 'Y' ? 'Y' : 'N';
+		$comment_config->use_vote_up = in_array(Context::get('use_vote_up'), ['Y', 'N', 'S']) ? Context::get('use_vote_up') : 'Y';
+		$comment_config->use_vote_down = in_array(Context::get('use_vote_down'), ['Y', 'N', 'S']) ? Context::get('use_vote_down') : 'Y';
+		$comment_config->allow_vote_from_same_ip = Context::get('allow_vote_from_same_ip') === 'Y' ? 'Y' : 'N';
+		$comment_config->allow_vote_cancel = Context::get('allow_vote_cancel') === 'Y' ? 'Y' : 'N';
+		$comment_config->allow_vote_non_member = Context::get('allow_vote_non_member') === 'Y' ? 'Y' : 'N';
+		$comment_config->allow_declare_from_same_ip = Context::get('allow_declare_from_same_ip') === 'Y' ? 'Y' : 'N';
+		$comment_config->allow_declare_cancel = Context::get('allow_declare_cancel') === 'Y' ? 'Y' : 'N';
 		$comment_config->declared_message = Context::get('declared_message');
-		if(!is_array($comment_config->declared_message)) $comment_config->declared_message = array();
-		$comment_config->declared_message = array_values($comment_config->declared_message);
-
-		$comment_config->use_comment_validation = Context::get('use_comment_validation');
-		if(!$comment_config->use_comment_validation)
+		if (!is_array($comment_config->declared_message))
 		{
-			$comment_config->use_comment_validation = 'N';
+			$comment_config->declared_message = array();
 		}
+		$comment_config->declared_message = array_values(array_map(function($v) {
+			return escape(trim($v));
+		}, $comment_config->declared_message));
 
 		foreach ($module_srl as $srl)
 		{
