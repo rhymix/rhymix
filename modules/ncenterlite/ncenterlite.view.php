@@ -176,7 +176,7 @@ class NcenterliteView extends Ncenterlite
 		// Check unsubscribe configuration
 		if($unsubscribe_srl)
 		{
-			$output = $oNcenterliteModel->getUserUnsubscribeConfigByUnsubscribeSrl($unsubscribe_srl);
+			$output = $oNcenterliteModel->getUserUnsubscribeConfigByUnsubscribeSrl($unsubscribe_srl, $member_srl);
 		}
 		else
 		{
