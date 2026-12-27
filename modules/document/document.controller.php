@@ -3917,26 +3917,30 @@ class DocumentController extends Document
 		}
 
 		$documentSrls = Context::get('document_srls');
-		$documentSrlList = $documentSrls ? explode(',', $documentSrls) : [];
-
+		$documentSrlList = is_array($documentSrls) ? array_values($documentSrls) : explode(',', $documentSrls);
+		$documentSrlList = array_map('intval', $documentSrlList);
+		$documentList = [];
+		$statusNameList = DocumentModel::getStatusNameList();
 		if(count($documentSrlList) > 0)
 		{
-			$columnList = array('document_srl', 'title', 'nick_name', 'regdate', 'ipaddress', 'status');
-			$documentList = DocumentModel::getDocuments($documentSrlList, $this->grant->is_admin, false, $columnList);
-			$statusNameList = DocumentModel::getStatusNameList();
-			foreach ($documentList as $document)
+			foreach (DocumentModel::getDocuments($documentSrlList, $this->grant->is_admin, false) as $document)
 			{
-				$document->variables['status_name'] = $statusNameList[$document->variables['status']] ?? $document->variables['status'];
+				$documentList[] = (object)[
+					'document_srl' => $document->get('document_srl'),
+					'title' => $document->getTitleText(),
+					'nick_name' => $document->getNickName(),
+					'regdate' => $document->get('regdate'),
+					'ipaddress' => $document->get('ipaddress'),
+					'status_name' => $statusNameList[$document->variables['status']] ?? $document->variables['status'],
+				];
 			}
 		}
 		else
 		{
-			$documentList = array();
 			$this->setMessage(lang('no_documents'));
 		}
-		$oSecurity = new Security($documentList);
-		$oSecurity->encodeHTML('..variables.');
-		$this->add('document_list', array_values($documentList));
+
+		$this->add('document_list', $documentList);
 	}
 
 	/**
