@@ -268,7 +268,7 @@ class DocumentItem extends BaseObject
 		}
 
 		$status_list = DocumentModel::getStatusList();
-		if ($this->get('status') === $status_list['public'] || $this->isNotice())
+		if ($this->get('status') === $status_list['public'])
 		{
 			$this->setAccessible();
 			return true;
