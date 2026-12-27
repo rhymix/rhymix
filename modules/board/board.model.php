@@ -56,7 +56,12 @@ class BoardModel extends Board
 		'update_order_on_comment' => 'N',
 		'comment_delete_message' => 'no',
 		'trash_use' => 'N',
-		'use_status' => 'PUBLIC',
+		'use_status' => ['PUBLIC'],
+
+		// Settings set in secondary tabs
+		'include_modules' => [],
+		'include_days' => 0,
+		'include_notice' => 'N',
 		'use_category' => 'N',
 		'allow_no_category' => 'N',
 
@@ -66,13 +71,17 @@ class BoardModel extends Board
 		'inline_data_url_limit' => 64,
 		'filter_specialchars' => 'Y',
 		'protect_delete_content' => 'N',
+		'protect_delete_content_limit' => 1,
 		'protect_update_content' => 'N',
+		'protect_update_content_limit' => 1,
 		'protect_delete_comment' => 'N',
+		'protect_delete_comment_limit' => 1,
 		'protect_update_comment' => 'N',
-		'protect_admin_content_delete' => 'Y',
-		'protect_admin_content_update' => 'Y',
+		'protect_update_comment_limit' => 1,
 		'protect_document_regdate' => '',
 		'protect_comment_regdate' => '',
+		'protect_admin_content_delete' => 'Y',
+		'protect_admin_content_update' => 'Y',
 
 		// Extra settings
 		'admin_mail' => '',

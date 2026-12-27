@@ -138,6 +138,7 @@ class BoardAdminController extends Board {
 
 		$args->admin_mail = implode(', ', array_map('trim', explode(',', $args->admin_mail ?? '')));
 
+		// Escape all values except for HTML in header and footer texts
 		foreach ($args as $key => $value)
 		{
 			if (!in_array($key, ['header_text', 'footer_text', 'mobile_header_text', 'mobile_footer_text']) && !is_int($value) && !is_bool($value))
@@ -162,6 +163,16 @@ class BoardAdminController extends Board {
 			$args->include_notice = 'N';
 			$args->hide_category = 'N';
 			$args->allow_no_category = 'N';
+		}
+
+		// Remove unnecessary keys from $args
+		$global_keys = ['module', 'module_srl', 'module_category_srl', 'mid', 'domain_srl'];
+		foreach ($args as $key => $val)
+		{
+			if (!isset(BoardModel::DEFAULT_MODULE_CONFIG[$key]) && !in_array($key, $global_keys))
+			{
+				unset($args->{$key});
+			}
 		}
 
 		// insert/update the board module based on module_srl
@@ -191,7 +202,7 @@ class BoardAdminController extends Board {
 				$val = trim($val);
 				if(!$val) continue;
 				if(substr($val,0,10)=='extra_vars') $val = substr($val,10);
-				$list_arr[] = $val;
+				$list_arr[] = escape($val, false);
 			}
 			$oModuleController = getController('module');
 			$oModuleController->insertModulePartConfig('board', $output->get('module_srl'), $list_arr);
