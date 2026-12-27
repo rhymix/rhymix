@@ -1301,49 +1301,62 @@ class MemberController extends Member
 	 */
 	public function procMemberResetPassword()
 	{
-		$config = MemberModel::getMemberConfig();
-		$vars = Context::getRequestVars();
 		if ($this->user->member_srl)
 		{
 			throw new Rhymix\Framework\Exception('already_logged');
 		}
 
-		// Check auth_key
-		if (empty($vars->auth_key))
+		$auth_key = $this->request->get('auth_key', 'string');
+		if (!$auth_key)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
 		}
 
-		$output = executeQuery('member.getAuthMail', ['auth_key' => $vars->auth_key]);
-		if(!$output->toBool() || $output->data->auth_key !== $vars->auth_key)
+		$password1 = $this->request->get('password1', 'string');
+		$password2 = $this->request->get('password2', 'string');
+		if ($password1 === '' || $password2 === '')
 		{
-			executeQuery('member.deleteAuthMail', ['auth_key' => $vars->auth_key]);
+			throw new Rhymix\Framework\Exception('null_password');
+		}
+		if ($password1 !== $password2)
+		{
+			throw new Rhymix\Framework\Exception('invalid_password');
+		}
+
+		$output = executeQuery('member.getAuthMail', ['auth_key' => $auth_key]);
+		if(!$output->toBool() || $output->data->auth_key !== $auth_key)
+		{
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 			throw new Rhymix\Framework\Exception('msg_invalid_auth_key');
 		}
 
 		$member_srl = $output->data->member_srl;
 		if (!$member_srl || $output->data->auth_type !== 'password_v2')
 		{
-			executeQuery('member.deleteAuthMail', ['auth_key' => $vars->auth_key]);
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 			throw new Rhymix\Framework\Exception('msg_invalid_auth_key');
 		}
 
+		$config = MemberModel::getMemberConfig();
 		$expires = (intval($config->authmail_expires) * intval($config->authmail_expires_unit)) ?: 86400;
 		if(ztime($output->data->regdate) < time() - $expires)
 		{
-			executeQuery('member.deleteAuthMail', ['auth_key' => $vars->auth_key]);
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 			throw new Rhymix\Framework\Exception('msg_expired_auth_key');
 		}
 
 		// Update the password
 		$args = new stdClass;
 		$args->member_srl = $member_srl;
-		$args->password = trim($vars->password1);
+		$args->password = $password1;
 		$output = $this->updateMemberPassword($args);
 		if (!$output->toBool())
 		{
 			return $output;
 		}
+
+		// Delete the current auth key.
+		executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 
 		// Log out all other sessions.
 		if ($config->password_change_invalidate_other_sessions === 'Y')
@@ -1982,8 +1995,6 @@ class MemberController extends Member
 	 */
 	function procMemberAuthAccount()
 	{
-		$config = MemberModel::getMemberConfig();
-
 		// Test user_id and authkey
 		$member_srl = $this->request->get('member_srl', 'int');
 		$auth_key = $this->request->get('auth_key', 'string');
@@ -2006,10 +2017,11 @@ class MemberController extends Member
 		$output = executeQuery('member.getAuthMail', ['auth_key' => $auth_key]);
 		if(!$output->data || $output->data->auth_key !== $auth_key || $output->data->member_srl != $member_srl)
 		{
-			executeQuery('member.deleteAuthMail', ['member_srl' => $member_srl]);
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 			throw new Rhymix\Framework\Exception('msg_invalid_auth_key');
 		}
 
+		$config = MemberModel::getMemberConfig();
 		$expires = (intval($config->authmail_expires) * intval($config->authmail_expires_unit)) ?: 86400;
 		if(ztime($output->data->regdate) < time() - $expires)
 		{
@@ -2017,9 +2029,16 @@ class MemberController extends Member
 			throw new Rhymix\Framework\Exception('msg_expired_auth_key');
 		}
 
+		// Check password reset method
+		$password_reset_method = $output->data->auth_type === 'password_v2' ? 2 : 1;
+		if (!in_array($output->data->auth_type, ['signup', 'password_v1', 'password_v2']))
+		{
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
+			throw new Rhymix\Framework\Exception('msg_expired_auth_key');
+		}
+
 		// Back up the value of $output->data->is_register
 		$is_register = $output->data->is_register;
-		$password_reset_method = $output->data->auth_type === 'password_v2' ? 2 : 1;
 
 		// If credentials are correct, change the password to a new one
 		if($is_register === 'Y')
@@ -3890,10 +3909,18 @@ class MemberController extends Member
 		$args->member_srl = $member_srl;
 		$args->auth_key = $auth_key;
 		$output = executeQuery('member.getAuthMail', $args);
-		if(!$output->toBool() || $output->data->auth_key != $auth_key)
+		if(!$output->toBool() || $output->data->auth_key !== $auth_key || $output->data->auth_type !== 'change_email')
 		{
-			if(strlen($output->data->auth_key) !== strlen($auth_key)) executeQuery('member.deleteAuthChangeEmailAddress', $args);
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 			throw new Rhymix\Framework\Exception('msg_invalid_modify_email_auth_key');
+		}
+
+		$config = MemberModel::getMemberConfig();
+		$expires = (intval($config->authmail_expires) * intval($config->authmail_expires_unit)) ?: 86400;
+		if(ztime($output->data->regdate) < time() - $expires)
+		{
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
+			throw new Rhymix\Framework\Exception('msg_expired_auth_key');
 		}
 
 		$newEmail = $output->data->user_id;
