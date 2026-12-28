@@ -169,6 +169,7 @@ class integration_searchModel extends module
 		$args->order_type = 'desc';
 		$args->isvalid = 'Y';
 		$args->direct_download = $direct_download=='Y'?'Y':'N';
+		$args->s_upload_target_type = ['doc', 'com'];
 		$args->exclude_secret = 'Y';
 
 		// Get a list of files
