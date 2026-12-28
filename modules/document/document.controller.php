@@ -330,27 +330,28 @@ class DocumentController extends Document
 
 		if($point != 0)
 		{
-			$args = new stdClass();
-			$d_args = new stdClass();
-			$args->document_srl = $d_args->document_srl = $document_srl;
-			$d_args->member_srl = $this->user->member_srl;
 			if ($trigger_obj->update_target === 'voted_count')
 			{
-				$args->voted_count = $trigger_obj->after_point;
-				$output = executeQuery('document.updateVotedCount', $args);
+				$output = executeQuery('document.updateVotedCount', ['document_srl' => $document_srl, 'voted_count' => $trigger_obj->after_point]);
 			}
 			else
 			{
-				$args->blamed_count = $trigger_obj->after_point;
-				$output = executeQuery('document.updateBlamedCount', $args);
+				$output = executeQuery('document.updateBlamedCount', ['document_srl' => $document_srl, 'blamed_count' => $trigger_obj->after_point]);
 			}
-			$d_output = executeQuery('document.deleteDocumentVotedLog', $d_args);
-			if(!$d_output->toBool())
+			if(!$output->toBool())
 			{
 				$oDB->rollback();
-				return $d_output;
+				return $output;
+			}
+
+			$output = executeQuery('document.deleteDocumentVotedLog', $args);
+			if(!$output->toBool())
+			{
+				$oDB->rollback();
+				return $output;
 			}
 		}
+
 		// session reset
 		unset($_SESSION['voted_document'][$document_srl]);
 
@@ -2415,6 +2416,7 @@ class DocumentController extends Document
 		}
 		else
 		{
+			$args->member_srl = 0;
 			$args->ipaddress = \RX_CLIENT_IP;
 		}
 		$output = executeQuery('document.getDocumentDeclaredLogInfo', $args);
@@ -2425,9 +2427,7 @@ class DocumentController extends Document
 		}
 
 		// Get current declared count
-		$args = new stdClass();
-		$args->document_srl = $document_srl;
-		$output = executeQuery('document.getDeclaredDocument', $args);
+		$output = executeQuery('document.getDeclaredDocument', ['document_srl' => $document_srl]);
 		$declared_count = ($output->data->declared_count) ? $output->data->declared_count : 0;
 
 		// Call a trigger (before)
@@ -2442,11 +2442,11 @@ class DocumentController extends Document
 
 		if($declared_count > 1)
 		{
-			$output = executeQuery('document.updateDeclaredDocumentCancel', $args);
+			$output = executeQuery('document.updateDeclaredDocumentCancel', ['document_srl' => $document_srl]);
 		}
 		else
 		{
-			$output = executeQuery('document.deleteDeclaredDocument', $args);
+			$output = executeQuery('document.deleteDeclaredDocument', ['document_srl' => $document_srl]);
 		}
 		if(!$output->toBool())
 		{
