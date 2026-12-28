@@ -2006,8 +2006,8 @@ class FileController extends File
 		$this->add('is_cover',$args->cover_image);
 
 		// 썸네일 삭제
-		$thumbnail_path = sprintf('files/thumbnails/%s', getNumberingPath($upload_target_srl, 3));
-		Filehandler::removeFilesInDir($thumbnail_path);
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($upload_target_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
 	}
 
 	/**

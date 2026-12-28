@@ -1436,7 +1436,8 @@ class DocumentController extends Document
 		$oDB->commit();
 
 		// Remove the thumbnail file
-		Rhymix\Framework\Storage::deleteDirectory(RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->document_srl, 3)));
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->document_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
 
 		$output->add('document_srl', $obj->document_srl);
 		$output->add('category_srl', $obj->category_srl);
@@ -1568,7 +1569,9 @@ class DocumentController extends Document
 		$oDB->commit();
 
 		// Remove the thumbnail file
-		Rhymix\Framework\Storage::deleteDirectory(RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($document_srl, 3)));
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($document_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
+		Rhymix\Framework\Storage::deleteEmptyDirectory($thumbnail_path);
 
 		// Remove from cache
 		self::clearDocumentCache($document_srl);
@@ -1705,7 +1708,9 @@ class DocumentController extends Document
 		$oDB->commit();
 
 		// remove thumbnails
-		Rhymix\Framework\Storage::deleteDirectory(RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->document_srl, 3)));
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->document_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
+		Rhymix\Framework\Storage::deleteEmptyDirectory($thumbnail_path);
 
 		// Clear cache
 		self::clearDocumentCache($oDocument->document_srl);

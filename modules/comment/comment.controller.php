@@ -1371,7 +1371,9 @@ class CommentController extends Comment
 		}
 
 		// Remove the thumbnail file
-		Rhymix\Framework\Storage::deleteDirectory(RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($comment_srl, 3)));
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($comment_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
+		Rhymix\Framework\Storage::deleteEmptyDirectory($thumbnail_path);
 
 		// commit
 		$oDB->commit();
@@ -1491,7 +1493,9 @@ class CommentController extends Comment
 		$oDB->commit();
 
 		// Remove the thumbnail file
-		Rhymix\Framework\Storage::deleteDirectory(RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->comment_srl, 3)));
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->comment_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
+		Rhymix\Framework\Storage::deleteEmptyDirectory($thumbnail_path);
 
 		$output->add('document_srl', $oComment->document_srl);
 		return $output;
