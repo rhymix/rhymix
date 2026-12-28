@@ -596,6 +596,20 @@ class PollController extends Poll
 			{
 				continue;
 			}
+			if ($poll->member_srl)
+			{
+				if ($poll->member_srl != Context::get('logged_info')->member_srl)
+				{
+					continue;
+				}
+			}
+			else
+			{
+				if (!checkUserSequence($poll_srl))
+				{
+					continue;
+				}
+			}
 
 			$args = ['poll_srl' => $poll_srl, 'upload_target_srl' => $upload_target_srl];
 			executeQuery('poll.updatePollTarget', $args);

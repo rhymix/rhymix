@@ -239,6 +239,15 @@ class Device extends \Member
 			return new \BaseObject(-1, 'UNREGISTERED_DEVICE');
 		}
 
+		// Check the device's last active date.
+		$last_active_date = ztime($output->data->last_active_date);
+		$validity_info = Session::getValidityInfo($member_srl);
+		if ($validity_info && $validity_info->invalid_before && $last_active_date < $validity_info->invalid_before)
+		{
+			executeQuery('member.deleteMemberDevice', ['device_token' => $device_token]);
+			return new \BaseObject(-1, 'DEVICE_SESSION_EXPIRED');
+		}
+
 		// Log-in
 		if($member_srl)
 		{

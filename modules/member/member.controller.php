@@ -1173,6 +1173,9 @@ class MemberController extends Member
 			}
 		}
 
+		// Prevent password change through this action
+		unset($args->password);
+
 		// Execute insert or update depending on the value of member_srl
 		$output = $this->updateMember($args);
 		if(!$output->toBool()) return $output;
@@ -1514,7 +1517,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			FileHandler::moveFile($temp_filename, $target_filename);
 		}
 		else
@@ -1529,7 +1532,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			@copy($target_file, $target_filename);
 		}
 
@@ -1616,7 +1619,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			FileHandler::moveFile($temp_filename, $target_filename);
 		}
 		else
@@ -1631,7 +1634,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			@copy($target_file, $target_filename);
 
 		}
@@ -1769,7 +1772,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			FileHandler::moveFile($temp_filename, $target_filename);
 		}
 		else
@@ -1784,7 +1787,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			@copy($target_file, $target_filename);
 		}
 
@@ -3488,7 +3491,7 @@ class MemberController extends Member
 		if ($config->allow_duplicate_nickname !== 'Y')
 		{
 			$test_member_srl = MemberModel::getMemberSrlByNickName($args->nick_name);
-			if($test_member_srl && $args->member_srl != $test_member_srl)
+			if($test_member_srl && (is_array($test_member_srl) || $args->member_srl != $test_member_srl))
 			{
 				return new BaseObject(-1, 'msg_exists_nick_name');
 			}
@@ -3769,7 +3772,7 @@ class MemberController extends Member
 		foreach ($dirs as $dir)
 		{
 			$member_dir = $dir . '/' . getNumberingPath($member_srl);
-			Rhymix\Framework\Storage::deleteDirectory($member_dir, false);
+			Rhymix\Framework\Storage::deleteFilesInDirectory($member_dir);
 			Rhymix\Framework\Storage::deleteEmptyDirectory($member_dir, true);
 		}
 
@@ -3985,7 +3988,8 @@ class MemberController extends Member
 			return new BaseObject(-1, 'msg_invalid_phone_number');
 		}
 
-		$is_special = ($config->special_phone_number && $config->special_phone_number === preg_replace('/[^0-9]/', '', $phone_number));
+		$phone_number = preg_replace('/[^0-9]/', '', $phone_number);
+		$is_special = ($config->special_phone_number && $config->special_phone_number === $phone_number);
 
 		// Check if SMS has already been sent
 		if (!$is_special)
@@ -4555,7 +4559,7 @@ class MemberController extends Member
 			{
 				return new BaseObject(-1, 'verify_by_sms_incomplete');
 			}
-			if ($args->phone_number !== $_SESSION['verify_by_sms']['number'])
+			if (preg_replace('/[^0-9]/', '', $args->phone_number) !== $_SESSION['verify_by_sms']['number'])
 			{
 				return new BaseObject(-1, 'verify_by_sms_incomplete');
 			}
