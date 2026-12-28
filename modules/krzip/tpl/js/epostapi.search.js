@@ -36,8 +36,10 @@
 		ui.addressList.on("click", "li", function (e) {
 			var address_list = $this.data("address_list"),
 				address = address_list[$(this).data("index")];
-			opener.jQuery(window.name).Krzip("query", address);
-			window.close();
+			if (String(window.name).match(/^#[a-z0-9_-]+$/i)) {
+				opener.jQuery(window.name).Krzip("query", address);
+				window.close();
+			}
 		});
 		ui.input.on("keydown", function (e) {
 			(e.keyCode == 13 && ui.search.trigger("click"));
