@@ -424,7 +424,7 @@ class MemberModel extends Member
 		}
 
 		$args = new stdClass();
-		$args->phone_number = $phone_number;
+		$args->phone_number = preg_replace('/[^0-9]/', '', $phone_number);
 		$args->phone_country = $phone_country;
 		$output = executeQuery('member.getMemberInfoByPhoneNumber', $args);
 		if(!$output->toBool()) return $output;
@@ -594,7 +594,7 @@ class MemberModel extends Member
 	public static function getMemberSrlByPhoneNumber($phone_number, $phone_country = null)
 	{
 		$args = new stdClass();
-		$args->phone_number = $phone_number;
+		$args->phone_number = preg_replace('/[^0-9]/', '', $phone_number);
 		$args->phone_country = $phone_country;
 		$output = executeQueryArray('member.getMemberSrl', $args);
 		return count($output->data) ? array_first($output->data)->member_srl : null;

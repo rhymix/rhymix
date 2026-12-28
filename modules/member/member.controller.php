@@ -3988,7 +3988,8 @@ class MemberController extends Member
 			return new BaseObject(-1, 'msg_invalid_phone_number');
 		}
 
-		$is_special = ($config->special_phone_number && $config->special_phone_number === preg_replace('/[^0-9]/', '', $phone_number));
+		$phone_number = preg_replace('/[^0-9]/', '', $phone_number);
+		$is_special = ($config->special_phone_number && $config->special_phone_number === $phone_number);
 
 		// Check if SMS has already been sent
 		if (!$is_special)
@@ -4558,7 +4559,7 @@ class MemberController extends Member
 			{
 				return new BaseObject(-1, 'verify_by_sms_incomplete');
 			}
-			if ($args->phone_number !== $_SESSION['verify_by_sms']['number'])
+			if (preg_replace('/[^0-9]/', '', $args->phone_number) !== $_SESSION['verify_by_sms']['number'])
 			{
 				return new BaseObject(-1, 'verify_by_sms_incomplete');
 			}
