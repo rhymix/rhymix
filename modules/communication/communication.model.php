@@ -176,8 +176,8 @@ class CommunicationModel extends communication
 		$args->receiver_srl = $logged_info->member_srl;
 		$args->readed = 'N';
 
-		$output = executeQuery('communication.getNewMessage', $args, $columnList);
-		if(!count($output->data))
+		$output = executeQueryArray('communication.getNewMessage', $args, $columnList);
+		if(empty($output->data))
 		{
 			return;
 		}
