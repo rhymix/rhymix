@@ -1173,6 +1173,9 @@ class MemberController extends Member
 			}
 		}
 
+		// Prevent password change through this action
+		unset($args->password);
+
 		// Execute insert or update depending on the value of member_srl
 		$output = $this->updateMember($args);
 		if(!$output->toBool()) return $output;
