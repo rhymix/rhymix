@@ -2798,7 +2798,7 @@ class MemberController extends Member
 		}
 
 		// Do not allow login as admin if not in allowed IP list
-		if($member_info->is_admin === 'Y' && in_array($this->act, ['procMemberLogin', 'procMemberRegisterDevice']))
+		if($member_info->is_admin === 'Y' && in_array($this->act, ['procMemberLogin', 'procMemberRegisterDevice', 'procMemberLoginWithDevice']))
 		{
 			$oMemberAdminModel = getAdminModel('member');
 			if(!$oMemberAdminModel->getMemberAdminIPCheck())
@@ -4612,7 +4612,7 @@ class MemberController extends Member
 		$member_srl = intval($member_srl);
 		Rhymix\Framework\Cache::delete("member:member_info:$member_srl");
 		Rhymix\Framework\Cache::delete("member:member_groups:$member_srl");
-		Rhymix\Framework\Cache::delete("site_and_module:accessible_modules:$member_srl");
+		Rhymix\Framework\Cache::delete("site_and_module:accessible_modules2:$member_srl");
 		unset($GLOBALS['__member_info__'][$member_srl]);
 		unset($GLOBALS['__member_groups__'][$member_srl]);
 		unset($GLOBALS['__member_info__']['profile_image'][$member_srl]);

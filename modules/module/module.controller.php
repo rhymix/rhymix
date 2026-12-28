@@ -838,7 +838,7 @@ class ModuleController extends Module
 		}
 		$output = executeQuery('module.insertAdminId', $args);
 
-		Rhymix\Framework\Cache::delete("site_and_module:module_admins:" . intval($module_srl));
+		Rhymix\Framework\Cache::clearGroup('site_and_module');
 		return $output;
 	}
 
@@ -867,7 +867,7 @@ class ModuleController extends Module
 		}
 
 		$output = executeQuery('module.deleteAdminId', $args);
-		Rhymix\Framework\Cache::delete("site_and_module:module_admins:" . intval($module_srl));
+		Rhymix\Framework\Cache::clearGroup('site_and_module');
 		return $output;
 	}
 
@@ -1050,7 +1050,7 @@ class ModuleController extends Module
 			}
 		}
 
-		Rhymix\Framework\Cache::delete("site_and_module:module_grants:$module_srl");
+		Rhymix\Framework\Cache::clearGroup('site_and_module');
 	}
 
 	/**
@@ -1062,7 +1062,7 @@ class ModuleController extends Module
 		$args->module_srl = $module_srl;
 		$output = executeQuery('module.deleteModuleGrants', $args);
 
-		Rhymix\Framework\Cache::delete("site_and_module:module_grants:$module_srl");
+		Rhymix\Framework\Cache::clearGroup('site_and_module');
 		return $output;
 	}
 

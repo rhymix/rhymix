@@ -126,7 +126,9 @@ class Device extends \Member
 		}
 		elseif ($user_id && $password)
 		{
-			$output = \memberController::getInstance()->procMemberLogin($user_id, $password);
+			$oMemberController = \memberController::getInstance();
+			$oMemberController->act = $this->act;
+			$output = $oMemberController->procMemberLogin($user_id, $password);
 			if(!$output->toBool())
 			{
 				return new \BaseObject(-1, 'LOGIN_FAILED');
@@ -272,7 +274,9 @@ class Device extends \Member
 					return new \BaseObject(-1, 'LOGIN_FAILED');
 				}
 			}
-			$output = \memberController::getInstance()->doLogin($user_id);
+			$oMemberController = \memberController::getInstance();
+			$oMemberController->act = $this->act;
+			$output = $oMemberController->doLogin($user_id);
 			if(!$output->toBool())
 			{
 				self::insertAuthLog((int)$member_info->member_srl, 'login_failed', (object)['device_token' => $device_token]);
