@@ -361,7 +361,7 @@ class ModuleAdminController extends Module
 
 		$oDB->commit();
 
-		Rhymix\Framework\Cache::delete("site_and_module:module_grants:$module_srl");
+		Rhymix\Framework\Cache::clearGroup('site_and_module');
 		$this->setMessage('success_registed');
 	}
 
@@ -648,10 +648,9 @@ class ModuleAdminController extends Module
 					if(!$output->toBool()) return $output;
 				}
 			}
-
-			Rhymix\Framework\Cache::delete("site_and_module:module_grants:$module_srl");
 		}
 
+		Rhymix\Framework\Cache::clearGroup('site_and_module');
 		$this->setMessage('success_registed');
 
 		if(!in_array(Context::getRequestMethod(),array('XMLRPC','JSON')))

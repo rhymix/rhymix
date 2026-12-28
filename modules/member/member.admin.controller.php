@@ -1682,6 +1682,7 @@ class MemberAdminController extends Member
 	{
 		//remove from cache
 		Rhymix\Framework\Cache::clearGroup('member');
+		Rhymix\Framework\Cache::clearGroup('site_and_module');
 	}
 
 	/**
