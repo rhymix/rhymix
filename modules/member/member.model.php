@@ -608,7 +608,18 @@ class MemberModel extends Member
 		$args = new stdClass();
 		$args->nick_name = $nick_name;
 		$output = executeQuery('member.getMemberSrl', $args);
-		return $output->data->member_srl ?? null;
+		if (is_object($output->data))
+		{
+			return $output->data->member_srl;
+		}
+		elseif (is_array($output->data))
+		{
+			return array_map(function($item) { return $item->member_srl; }, $output->data);
+		}
+		else
+		{
+			return null;
+		}
 	}
 
 	/**

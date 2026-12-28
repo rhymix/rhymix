@@ -3491,7 +3491,7 @@ class MemberController extends Member
 		if ($config->allow_duplicate_nickname !== 'Y')
 		{
 			$test_member_srl = MemberModel::getMemberSrlByNickName($args->nick_name);
-			if($test_member_srl && $args->member_srl != $test_member_srl)
+			if($test_member_srl && (is_array($test_member_srl) || $args->member_srl != $test_member_srl))
 			{
 				return new BaseObject(-1, 'msg_exists_nick_name');
 			}
