@@ -1563,6 +1563,7 @@ class Context
 					$val = strtr($val, array('&amp;' => '&'));
 				}
 			}
+			self::_recursiveCheckVar($val);
 			return $val;
 		}
 	}
