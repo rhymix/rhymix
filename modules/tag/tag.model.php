@@ -97,6 +97,7 @@ class TagModel extends Tag
 		$args->list_count = $obj->list_count ?? null;
 		$args->sort_index = $obj->sort_index ?? null;
 		$args->order_type = $obj->order_type ?? null;
+		$args->statusList = $obj->statusList ?? ['PUBLIC'];
 
 		$output = executeQueryArray('tag.getTagList', $args);
 		if(!$output->toBool()) return $output;

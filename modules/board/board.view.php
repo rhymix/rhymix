@@ -815,6 +815,10 @@ class BoardView extends Board
 		{
 			return $this->dispBoardMessage('msg_not_permitted');
 		}
+		if($this->consultation)
+		{
+			return $this->dispBoardMessage('msg_not_permitted');
+		}
 
 		$obj = new stdClass;
 		if (empty($this->include_modules))
@@ -829,6 +833,7 @@ class BoardView extends Board
 		$output = TagModel::getTagList($obj);
 
 		// automatically order
+		$tag_list = [];
 		if(count($output->data))
 		{
 			$numbers = array_keys($output->data);
