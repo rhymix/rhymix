@@ -266,7 +266,7 @@ class Context
 		{
 			$lang_type = $site_module_info->settings->language;
 		}
-		elseif ($lang_type = self::get('l'))
+		elseif ($lang_type = strval(self::get('l')))
 		{
 			if($_COOKIE['lang_type'] !== $lang_type)
 			{
@@ -1723,7 +1723,7 @@ class Context
 	{
 		$js_callback_func = isset($_GET['xe_js_callback']) ? $_GET['xe_js_callback'] : ($_POST['xe_js_callback'] ?? null);
 
-		if(!preg_match('/^[a-z0-9\.]+$/i', $js_callback_func))
+		if(isset($js_callback_func) && (!is_string($js_callback_func) || !preg_match('/^[a-z0-9\.]+$/i', $js_callback_func)))
 		{
 			$js_callback_func = null;
 			unset($_GET['xe_js_callback']);
