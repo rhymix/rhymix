@@ -11,6 +11,7 @@
         <condition operation="equal" column="T.document_srl" default="D.document_srl" />
         <condition operation="notequal" column="D.module_srl" default="0" pipe="and" />
         <condition operation="in" column="T.module_srl" var="module_srl" pipe="and" />
+		<condition operation="in" column="D.status" var="statusList" pipe="and" />
     </conditions>
     <navigation>
         <index var="sort_index" default="count" order="order_type" order-default="desc" />
