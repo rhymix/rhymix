@@ -498,9 +498,6 @@ class content extends WidgetHandler
 
 	function _getRssItems($args)
 	{
-		// Date Format
-		$DATE_FORMAT = $args->date_format ? $args->date_format : "Y-m-d H:i:s";
-
 		$content_items = array();
 		$buff = $this->requestFeedContents($args->rss_url);
 
@@ -516,6 +513,10 @@ class content extends WidgetHandler
 			$rss = new stdClass;
 			$rss->title = $xml_doc->rss->channel->title->body;
 			$rss->link = $xml_doc->rss->channel->link->body;
+			if (!preg_match('!^https?://!i', $rss->link))
+			{
+				$rss->link = '';
+			}
 
 			$items = $xml_doc->rss->channel->item;
 
@@ -540,8 +541,16 @@ class content extends WidgetHandler
 				//$content_item->setCategory($item->category);
 				$item->description = preg_replace('!<a href=!is','<a target="_blank" rel="noopener" href=', $item->description);
 				$content_item->setContent($this->_getSummary($item->description, $args->content_cut_size));
-				$content_item->setThumbnail($this->_getRssThumbnail($item->description));
-				$content_item->setLink($item->link);
+				$thumbnail = trim($this->_getRssThumbnail($item->description) ?? '');
+				if (preg_match('!^https?://!i', $thumbnail))
+				{
+					$content_item->setThumbnail($thumbnail);
+				}
+				$link = trim($item->link ?? '');
+				if (preg_match('!^https?://!i', $link))
+				{
+					$content_item->setLink($link);
+				}
 				$date = date('YmdHis', strtotime(max($item->pubdate,$item->pubDate,$item->{'dc:date'})));
 				$content_item->setRegdate($date);
 
@@ -554,6 +563,10 @@ class content extends WidgetHandler
 			$rss = new stdClass;
 			$rss->title = $xml_doc->{'rdf:rdf'}->channel->title->body;
 			$rss->link = $xml_doc->{'rdf:rdf'}->channel->link->body;
+			if (!preg_match('!^https?://!i', $rss->link))
+			{
+				$rss->link = '';
+			}
 
 			$items = $xml_doc->{'rdf:rdf'}->item;
 
@@ -578,8 +591,16 @@ class content extends WidgetHandler
 				//$content_item->setCategory($item->category);
 				$item->description = preg_replace('!<a href=!is','<a target="_blank" rel="noopener" href=', $item->description);
 				$content_item->setContent($this->_getSummary($item->description, $args->content_cut_size));
-				$content_item->setThumbnail($this->_getRssThumbnail($item->description));
-				$content_item->setLink($item->link);
+				$thumbnail = trim($this->_getRssThumbnail($item->description) ?? '');
+				if (preg_match('!^https?://!i', $thumbnail))
+				{
+					$content_item->setThumbnail($thumbnail);
+				}
+				$link = trim($item->link ?? '');
+				if (preg_match('!^https?://!i', $link))
+				{
+					$content_item->setLink($link);
+				}
 				$date = date('YmdHis', strtotime(max($item->pubdate,$item->pubDate,$item->{'dc:date'})));
 				$content_item->setRegdate($date);
 
@@ -596,14 +617,21 @@ class content extends WidgetHandler
 			{
 				foreach ($links as $value)
 				{
-					if($value->attrs->rel == 'alternate')
+					if($value->attrs->rel == 'alternate' && preg_match('!^https?://!i', $value->attrs->href ?? ''))
 					{
 						$rss->link = $value->attrs->href;
 						break;
 					}
 				}
 			}
-			else if($links->attrs->rel == 'alternate') $rss->link = $links->attrs->href;
+			elseif($links->attrs->rel == 'alternate' && preg_match('!^https?://!i', $links->attrs->href ?? ''))
+			{
+				$rss->link = $links->attrs->href;
+			}
+			else
+			{
+				$rss->link = '';
+			}
 
 			$items = $xml_doc->feed->entry;
 
@@ -627,14 +655,17 @@ class content extends WidgetHandler
 				{
 					foreach ($links as $val)
 					{
-						if($val->attrs->rel == 'alternate')
+						if($val->attrs->rel == 'alternate' && preg_match('!^https?://!i', $val->attrs->href ?? ''))
 						{
 							$item->link = $val->attrs->href;
 							break;
 						}
 					}
 				}
-				else if($links->attrs->rel == 'alternate') $item->link = $links->attrs->href;
+				elseif($links->attrs->rel == 'alternate' && preg_match('!^https?://!i', $links->attrs->href ?? ''))
+				{
+					$item->link = $links->attrs->href;
+				}
 
 				$content_item->setContentsLink($rss->link);
 				if($item->title)
@@ -663,6 +694,7 @@ class content extends WidgetHandler
 				$content_items[] = $content_item;
 			}
 		}
+
 		return $content_items;
 	}
 
