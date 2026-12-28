@@ -1517,7 +1517,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			FileHandler::moveFile($temp_filename, $target_filename);
 		}
 		else
@@ -1532,7 +1532,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			@copy($target_file, $target_filename);
 		}
 
@@ -1619,7 +1619,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			FileHandler::moveFile($temp_filename, $target_filename);
 		}
 		else
@@ -1634,7 +1634,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			@copy($target_file, $target_filename);
 
 		}
@@ -1772,7 +1772,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			FileHandler::moveFile($temp_filename, $target_filename);
 		}
 		else
@@ -1787,7 +1787,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			@copy($target_file, $target_filename);
 		}
 
@@ -3772,7 +3772,7 @@ class MemberController extends Member
 		foreach ($dirs as $dir)
 		{
 			$member_dir = $dir . '/' . getNumberingPath($member_srl);
-			Rhymix\Framework\Storage::deleteDirectory($member_dir, false);
+			Rhymix\Framework\Storage::deleteFilesInDirectory($member_dir);
 			Rhymix\Framework\Storage::deleteEmptyDirectory($member_dir, true);
 		}
 
