@@ -2798,7 +2798,7 @@ class MemberController extends Member
 		}
 
 		// Do not allow login as admin if not in allowed IP list
-		if($member_info->is_admin === 'Y' && in_array($this->act, ['procMemberLogin', 'procMemberRegisterDevice']))
+		if($member_info->is_admin === 'Y' && in_array($this->act, ['procMemberLogin', 'procMemberRegisterDevice', 'procMemberLoginWithDevice']))
 		{
 			$oMemberAdminModel = getAdminModel('member');
 			if(!$oMemberAdminModel->getMemberAdminIPCheck())
