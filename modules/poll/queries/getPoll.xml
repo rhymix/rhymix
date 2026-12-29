@@ -6,6 +6,6 @@
         <column name="*" />
     </columns>
     <conditions>
-        <condition operation="equal" column="poll_srl" var="poll_srl" />
+        <condition operation="equal" column="poll_srl" var="poll_srl" notnull="notnull" />
     </conditions>
 </query>

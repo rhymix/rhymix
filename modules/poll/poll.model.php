@@ -100,7 +100,7 @@ class PollModel extends Poll
 	public function getPollitemInfo()
 	{
 		$args = new stdClass;
-		$poll_srl = Context::get('poll_srl');
+		$poll_srl = intval(Context::get('poll_srl'));
 		$poll_item = intval(Context::get('poll_item'));
 		if (!$poll_srl)
 		{
@@ -249,7 +249,7 @@ class PollModel extends Poll
 	public function getPollHtml($poll_srl, $style = '', $skin = 'default')
 	{
 		$args = new stdClass;
-		$args->poll_srl = $poll_srl;
+		$args->poll_srl = intval($poll_srl);
 		// Get the information related to the survey
 		$columnList = array('poll_count', 'stop_date');
 		$output = executeQuery('poll.getPoll', $args, $columnList);
@@ -309,7 +309,7 @@ class PollModel extends Poll
 	public function getPollResultHtml($poll_srl, $skin = 'default')
 	{
 		$args = new stdClass;
-		$args->poll_srl = $poll_srl;
+		$args->poll_srl = intval($poll_srl);
 		// Get the information related to the survey
 		$output = executeQuery('poll.getPoll', $args);
 		if(!$output->data) return '';
