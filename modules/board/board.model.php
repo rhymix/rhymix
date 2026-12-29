@@ -56,10 +56,10 @@ class BoardModel extends Board
 		'update_order_on_comment' => 'N',
 		'comment_delete_message' => 'no',
 		'trash_use' => 'N',
-		'use_status' => ['PUBLIC'],
+		'use_status' => 'PUBLIC',
 
 		// Settings set in secondary tabs
-		'include_modules' => [],
+		'include_modules' => '',
 		'include_days' => 0,
 		'include_notice' => 'N',
 		'use_category' => 'N',
