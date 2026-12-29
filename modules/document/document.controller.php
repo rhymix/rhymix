@@ -719,6 +719,12 @@ class DocumentController extends Document
 		}
 
 		// Set other defaults.
+		if(!isset($obj->is_notice)) $obj->is_notice = 'N';
+		if(($obj->title_bold ?? 'N') !== 'Y') $obj->title_bold = 'N';
+		if(($obj->title_color ?? 'N') === 'N') $obj->title_color = 'N';
+		if(($obj->notify_message ?? 'N') !== 'Y') $obj->notify_message = 'N';
+		if(($obj->allow_trackback ?? 'N') !== 'Y') $obj->allow_trackback = 'N';
+		$obj->title_color = preg_replace('/[^#0-9A-FN]/i', '', $obj->title_color);
 		$obj->uploaded_count = FileModel::getFilesCount($obj->document_srl, 'doc');
 		if (!$manual_inserted && !$isRestore)
 		{
@@ -1041,11 +1047,13 @@ class DocumentController extends Document
 			$obj->ipaddress = $source_obj->get('ipaddress');
 		}
 
+		// Set other defaults.
 		if(!isset($obj->is_notice)) $obj->is_notice = 'N';
 		if(($obj->title_bold ?? 'N') !== 'Y') $obj->title_bold = 'N';
 		if(($obj->title_color ?? 'N') === 'N') $obj->title_color = 'N';
 		if(($obj->notify_message ?? 'N') !== 'Y') $obj->notify_message = 'N';
 		if(($obj->allow_trackback ?? 'N') !== 'Y') $obj->allow_trackback = 'N';
+		$obj->title_color = preg_replace('/[^#0-9A-FN]/i', '', $obj->title_color);
 		$obj->uploaded_count = FileModel::getFilesCount($obj->document_srl, 'doc');
 
 		// Call a trigger (before)
