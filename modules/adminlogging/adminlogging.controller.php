@@ -25,7 +25,7 @@ class adminloggingController extends adminlogging
 		$vars = Context::getRequestVars();
 		foreach ($vars as $key => $val)
 		{
-			if (preg_match('/(password|_pass|_key|_secret|_token|_fcmv1_service_account)$/i', $key) && is_string($val) && $val !== '')
+			if (preg_match('/(password|_pass|_passphrase|_certificate|_key|_secret|_token|_fcmv1_service_account)$/i', $key) && is_string($val) && $val !== '')
 			{
 				$vars->{$key} = '********';
 			}
