@@ -53,7 +53,7 @@ class ttimport
 					if(!$category || $category_titles[$category]) continue;
 
 					$obj = null;
-					$obj->title = $category;
+					$obj->title = escape($category, false);
 					$obj->module_srl = $module_srl;
 					if($v->parent) $obj->parent_srl = $match_sequence[$v->parent];
 					$output = $oDocumentController->insertCategory($obj);
@@ -89,7 +89,7 @@ class ttimport
 			$fp = fopen($target_file,"r");
 			if(!$fp) continue;
 
-			$obj = null;
+			$obj = new stdClass();
 			$obj->module_srl = $module_srl;
 			$obj->document_srl = getNextSequence();
 			$obj->uploaded_count = 0;
@@ -131,8 +131,8 @@ class ttimport
 
 			$obj->is_notice = 'N';
 			$obj->status = in_array($xmlDoc->post->visibility->body, array('public','syndicated'))?$oDocumentModel->getConfigStatus('public'):$oDocumentModel->getConfigStatus('secret');
-			$obj->title = $xmlDoc->post->title->body;
-			$obj->content = $xmlDoc->post->content->body;
+			$obj->title = escape($xmlDoc->post->title->body, false);
+			$obj->content = removeHackTag($xmlDoc->post->content->body);
 			$obj->password = md5($xmlDoc->post->password->body);
 			$obj->commentStatus = $xmlDoc->post->acceptcomment->body=='1'?'ALLOW':'DENY';
 			$obj->allow_trackback = $xmlDoc->post->accepttrackback->body=='1'?'Y':'N';
@@ -149,18 +149,18 @@ class ttimport
 			{
 				if(!is_array($tag)) $tag = array($tag);
 				foreach($tag as $key => $val) $tmp_tags[] = $val->body;
-				$obj->tags = implode(',',$tmp_tags);
+				$obj->tags = escape(implode(',',$tmp_tags), false);
 			}
 
 			$obj->readed_count = 0;
 			$obj->voted_count = 0;
-			$obj->nick_name = $member_info->nick_name;
-			$obj->user_name = $member_info->user_name;
-			$obj->user_id = $member_info->user_id;
+			$obj->nick_name = escape($member_info->nick_name, false);
+			$obj->user_name = escape($member_info->user_name, false);
+			$obj->user_id = escape($member_info->user_id, false);
 			$obj->member_srl = $member_info->member_srl;
-			$obj->email_address = $member_info->email_address;
-			$obj->homepage = $member_info->homepage;
-			$obj->ipaddress = $_REMOTE['SERVER_ADDR'];
+			$obj->email_address = escape($member_info->email_address, false);
+			$obj->homepage = escape($member_info->homepage, false);
+			$obj->ipaddress = escape($_SERVER['REMOTE_ADDR'], false);
 			$obj->list_order = $obj->update_order = $obj->document_srl*-1;
 			$obj->notify_message = 'N';
 			// Change content information (attachment)
@@ -194,11 +194,11 @@ class ttimport
 						$tobj->module_srl = $module_srl;
 						$tobj->document_srl = $obj->document_srl;
 						$tobj->url = $val->url->body;
-						$tobj->title = $val->title->body;
-						$tobj->blog_name = $val->site->body;
-						$tobj->excerpt = $val->excerpt->body;
+						$tobj->title = escape($val->title->body, false);
+						$tobj->blog_name = escape($val->site->body, false);
+						$tobj->excerpt = removeHackTag($val->excerpt->body);
 						$tobj->regdate = date("YmdHis",$val->received->body);
-						$tobj->ipaddress = $val->ip->body;
+						$tobj->ipaddress = escape($val->ip->body, false);
 						$tobj->list_order = -1*$tobj->trackback_srl;
 						$output = executeQuery('trackback.insertTrackback', $tobj);
 						if($output->toBool()) $obj->trackback_count++;
@@ -317,7 +317,7 @@ class ttimport
 						$obj->uploaded_count = 0;
 						$obj->is_notice = 'N';
 						$obj->status = $val->secret->body=='1'?$oDocumentModel->getConfigStatus('secret'):$oDocumentModel->getConfigStatus('public');
-						$obj->content = nl2br($val->content->body);
+						$obj->content = removeHackTag(nl2br($val->content->body));
 
 						// Extract a title form the bocy
 						$obj->title = escape(cut_str(strip_tags($obj->content),20,'...'), false);
@@ -334,21 +334,21 @@ class ttimport
 						if($author_xml_id && $val->commenter->attrs->id == $author_xml_id)
 						{
 							$obj->password = '';
-							$obj->nick_name = $member_info->nick_name;
-							$obj->user_name = $member_info->user_name;
-							$obj->user_id = $member_info->user_id;
-							$obj->member_srl = $member_info->member_srl;
-							$obj->email_address = $member_info->email_address;
-							$obj->homepage = $member_info->homepage;
+							$obj->nick_name = escape($member_info->nick_name, false);
+							$obj->user_name = escape($member_info->user_name, false);
+							$obj->user_id = escape($member_info->user_id, false);
+							$obj->member_srl = intval($member_info->member_srl);
+							$obj->email_address = escape($member_info->email_address, false);
+							$obj->homepage = escape($member_info->homepage, false);
 						}
 						else
 						{
 							$obj->password = $val->password->body;
-							$obj->nick_name = $val->commenter->name->body;
+							$obj->nick_name = escape($val->commenter->name->body, false);
 							$obj->member_srl = 0;
-							$homepage = $val->commenter->homepage->body;
+							$obj->homepage = escape($val->commenter->homepage->body, false);
 						}
-						$obj->ipaddress = $val->commenter->ip->body;
+						$obj->ipaddress = escape($val->commenter->ip->body, false);
 						$obj->list_order = $obj->update_order = $obj->document_srl*-1;
 						$obj->notify_message = 'N';
 						$obj->trackback_count = 0;
@@ -388,7 +388,7 @@ class ttimport
 	 */
 	function insertTextyleGuestbookItem($val, $module_srl, $member_info, $textyle_guestbook_srl,$parent_srl = 0, $author_xml_id=null)
 	{
-		$tobj = null;
+		$tobj = new stdClass();
 		if($textyle_guestbook_srl>0)
 		{
 			$tobj->textyle_guestbook_srl = $textyle_guestbook_srl;
@@ -399,26 +399,26 @@ class ttimport
 		}
 		$tobj->module_srl = $module_srl;
 		$tobj->is_secret = $val->secret->body=='1'?1:-1;
-		$tobj->content = nl2br($val->content->body);
+		$tobj->content = removeHackTag(nl2br($val->content->body));
 		if($author_xml_id && $val->commenter->attrs->id == $author_xml_id)
 		{
 			$tobj->password = '';
-			$tobj->nick_name = $member_info->nick_name;
-			$tobj->user_name = $member_info->user_name;
-			$tobj->user_id = $member_info->user_id;
-			$tobj->member_srl = $member_info->member_srl;
-			$tobj->homepage = $member_info->homepage;
-			$tobj->email_address = $member_info->email_address;
+			$tobj->nick_name = escape($member_info->nick_name, false);
+			$tobj->user_name = escape($member_info->user_name, false);
+			$tobj->user_id = escape($member_info->user_id, false);
+			$tobj->member_srl = intval($member_info->member_srl);
+			$tobj->homepage = escape($member_info->homepage, false);
+			$tobj->email_address = escape($member_info->email_address, false);
 		}
 		else
 		{
 			$tobj->password = $val->password->body;
-			$tobj->nick_name = $val->commenter->name->body;
-			$tobj->homepage = $val->commenter->homepage->body;
+			$tobj->nick_name = escape($val->commenter->name->body, false);
+			$tobj->homepage = escape($val->commenter->homepage->body, false);
 			$tobj->member_srl = 0;
 		}
 		$tobj->last_update = $tobj->regdate = date("YmdHis",$val->written->body);
-		$tobj->ipaddress = $val->commenter->ip->body;
+		$tobj->ipaddress = escape($val->commenter->ip->body, false);
 
 		if($parent_srl>0)
 		{
@@ -449,7 +449,7 @@ class ttimport
 	{
 		$uploaded_count = 0;
 
-		$file_obj  = null;
+		$file_obj  = new stdClass();
 		$file_obj->file_srl = getNextSequence();
 		$file_obj->upload_target_srl = $upload_target_srl;
 		$file_obj->module_srl = $module_srl;
@@ -474,9 +474,9 @@ class ttimport
 
 		$xmlDoc = Rhymix\Framework\Parsers\XEXMLParser::loadXmlString($buff);
 
-		$file_obj->source_filename = $xmlDoc->attachment->label->body;
+		$file_obj->source_filename = Rhymix\Framework\Filters\FilenameFilter::clean($xmlDoc->attachment->label->body);
 		$file_obj->download_count = $xmlDoc->attachment->downloads->body;
-		$name = $xmlDoc->attachment->name->body;
+		$name = escape($xmlDoc->attachment->name->body, false);
 		// Set upload path by checking if the attachement is an image or other kind of file
 		if (Rhymix\Framework\Filters\FilenameFilter::isDirectDownload($file_obj->source_filename))
 		{
@@ -507,7 +507,6 @@ class ttimport
 		if($output->toBool())
 		{
 			$uploaded_count++;
-			$tmp_obj = null;
 			if($file_obj->direct_download == 'Y') $files[$name]->url = $file_obj->uploaded_filename;
 			else $files[$name]->url = getUrl('','module','file','act','procFileDownload','file_srl',$file_obj->file_srl,'sid',$file_obj->sid);
 			$files[$name]->direct_download = $file_obj->direct_download;
@@ -564,7 +563,7 @@ class ttimport
 	 */
 	function _replaceTTAttach($matches)
 	{
-		$name = $matches[2];
+		$name = escape($matches[2], false);
 		if(!$name) return $matches[0];
 
 		$obj = $this->files[$name];
@@ -620,34 +619,34 @@ class ttimport
 	 */
 	function insertComment($val, $module_srl, $document_srl, $member_info, $parent_srl = 0, $author_xml_id)
 	{
-		$tobj = null;
+		$tobj = new stdClass();
 		$tobj->comment_srl = getNextSequence();
 		$tobj->module_srl = $module_srl;
 		$tobj->document_srl = $document_srl;
 		$tobj->is_secret = $val->secret->body=='1'?'Y':'N';
 		$tobj->notify_message = 'N';
-		$tobj->content = nl2br($val->content->body);
+		$tobj->content = removeHackTag(nl2br($val->content->body));
 		$tobj->voted_count = 0;
 		$tobj->status = 1;
 		if($author_xml_id && $val->commenter->attrs->id == $author_xml_id)
 		{
 			$tobj->password = '';
-			$tobj->nick_name = $member_info->nick_name;
-			$tobj->user_name = $member_info->user_name;
-			$tobj->user_id = $member_info->user_id;
-			$tobj->member_srl = $member_info->member_srl;
-			$tobj->homepage = $member_info->homepage;
-			$tobj->email_address = $member_info->email_address;
+			$tobj->nick_name = escape($member_info->nick_name, false);
+			$tobj->user_name = escape($member_info->user_name, false);
+			$tobj->user_id = escape($member_info->user_id, false);
+			$tobj->member_srl = intval($member_info->member_srl);
+			$tobj->homepage = escape($member_info->homepage, false);
+			$tobj->email_address = escape($member_info->email_address, false);
 		}
 		else
 		{
 			$tobj->password = $val->password->body;
-			$tobj->nick_name = $val->commenter->name->body;
-			$tobj->homepage = $val->commenter->homepage->body;
+			$tobj->nick_name = escape($val->commenter->name->body, false);
+			$tobj->homepage = escape($val->commenter->homepage->body, false);
 			$tobj->member_srl = 0;
 		}
 		$tobj->last_update = $tobj->regdate = date("YmdHis",$val->written->body);
-		$tobj->ipaddress = $val->commenter->ip->body;
+		$tobj->ipaddress = escape($val->commenter->ip->body, false);
 		$tobj->list_order = $tobj->comment_srl*-1;
 		$tobj->sequence = $sequence;
 		$tobj->parent_srl = $parent_srl;
@@ -712,9 +711,9 @@ class ttimport
 			$idx++;
 			$priority = $val->priority->body;
 			$name = $val->name->body;
-			$obj = null;
+			$obj = new stdClass();
 			$obj->priority = $priority;
-			$obj->name = $name;
+			$obj->name = escape($name, false);
 			$obj->sequence = $idx;
 			$obj->parent = $parent;
 
