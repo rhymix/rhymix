@@ -117,10 +117,10 @@ class FileModel extends File
 		$result->files = $file_list;
 		$result->editor_sequence = $editor_sequence;
 		$result->upload_target_srl = $upload_target_srl;
-		$result->upload_status = self::getUploadStatus($attached_size);
+		$result->upload_status = self::getUploadStatus($attached_size, $module_srl);
 
 		// Set upload config
-		$upload_config = self::getUploadConfig();
+		$upload_config = self::getUploadConfig($module_srl);
 		$result->attached_size = FileHandler::filesize($attached_size);
 		$result->left_size = max(0, ($upload_config->allowed_attach_size * 1024 * 1024) - $attached_size);
 		if($this->user->isAdmin())
@@ -527,11 +527,12 @@ class FileModel extends File
 	 * Return messages for file upload and it depends whether an admin is or not
 	 *
 	 * @param int $attached_size
+	 * @param int $module_srl
 	 * @return string
 	 */
-	public static function getUploadStatus($attached_size = 0)
+	public static function getUploadStatus($attached_size = 0, $module_srl = 0)
 	{
-		$file_config = self::getUploadConfig();
+		$file_config = self::getUploadConfig($module_srl);
 		if (Context::get('allow_chunks') === 'Y')
 		{
 			$allowed_filesize = $file_config->allowed_filesize * 1024 * 1024;
