@@ -104,7 +104,7 @@ class DisplayHandler extends Handler
 			{
 				self::_printXMLHeader();
 			}
-			elseif($responseMethod == 'RAW' && $content_type = Context::get('response_content_type'))
+			elseif($responseMethod == 'RAW' && $content_type = Context::get('_rx_response_content_type'))
 			{
 				self::_printCustomContentTypeHeader($content_type);
 			}

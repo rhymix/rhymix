@@ -132,6 +132,7 @@ class Context
 		'_rx_ajax_compat' => true,
 		'_rx_ajax_form' => true,
 		'_rx_csrf_token' => true,
+		'_rx_response_content_type' => true,
 	);
 
 	/**
@@ -1144,7 +1145,7 @@ class Context
 		self::$_instance->response_method = isset($methods[$method]) ? $method : 'HTML';
 		if ($content_type)
 		{
-			self::$_instance->response_content_type = $content_type;
+			self::$_instance->_rx_response_content_type = $content_type;
 		}
 	}
 
