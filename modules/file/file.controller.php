@@ -243,6 +243,7 @@ class FileController extends File
 		if (is_uploaded_file($file_info['tmp_name']))
 		{
 			$output = $this->insertFile($file_info, $module_srl, $upload_target_srl, 0, false, $editor_sequence);
+			Context::set('callback', preg_replace('![^a-zA-Z0-9_]!', '', Context::get('callback') ?? ''));
 			Context::set('uploaded_fileinfo', $output);
 			Context::set('module_srl', $module_srl);
 			Context::set('layout', 'none');
