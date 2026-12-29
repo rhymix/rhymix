@@ -872,19 +872,19 @@ class MemberController extends Member
 
 		// insert ProfileImage, ImageName, ImageMark
 		$profile_image = Context::get('profile_image');
-		if(isset($profile_image['tmp_name']) && is_uploaded_file($profile_image['tmp_name']))
+		if ($config->profile_image === 'Y' && isset($profile_image['tmp_name']) && is_uploaded_file($profile_image['tmp_name']))
 		{
 			$this->insertProfileImage($args->member_srl, $profile_image['tmp_name']);
 		}
 
 		$image_mark = Context::get('image_mark');
-		if(isset($image_mark['tmp_name']) && is_uploaded_file($image_mark['tmp_name']))
+		if($config->image_mark === 'Y' && isset($image_mark['tmp_name']) && is_uploaded_file($image_mark['tmp_name']))
 		{
 			$this->insertImageMark($args->member_srl, $image_mark['tmp_name']);
 		}
 
 		$image_name = Context::get('image_name');
-		if(isset($image_name['tmp_name']) && is_uploaded_file($image_name['tmp_name']))
+		if($config->image_name === 'Y' && isset($image_name['tmp_name']) && is_uploaded_file($image_name['tmp_name']))
 		{
 			$this->insertImageName($args->member_srl, $image_name['tmp_name']);
 		}
@@ -1181,19 +1181,19 @@ class MemberController extends Member
 		if(!$output->toBool()) return $output;
 
 		$profile_image = Context::get('profile_image');
-		if (isset($profile_image['tmp_name']) && is_uploaded_file($profile_image['tmp_name']))
+		if ($config->profile_image === 'Y' && isset($profile_image['tmp_name']) && is_uploaded_file($profile_image['tmp_name']))
 		{
 			$this->insertProfileImage($args->member_srl, $profile_image['tmp_name']);
 		}
 
 		$image_mark = Context::get('image_mark');
-		if (isset($image_mark['tmp_name']) && is_uploaded_file($image_mark['tmp_name']))
+		if ($config->image_mark === 'Y' && isset($image_mark['tmp_name']) && is_uploaded_file($image_mark['tmp_name']))
 		{
 			$this->insertImageMark($args->member_srl, $image_mark['tmp_name']);
 		}
 
 		$image_name = Context::get('image_name');
-		if (isset($image_name['tmp_name']) && is_uploaded_file($image_name['tmp_name']))
+		if ($config->image_name === 'Y' && isset($image_name['tmp_name']) && is_uploaded_file($image_name['tmp_name']))
 		{
 			$this->insertImageName($args->member_srl, $image_name['tmp_name']);
 		}
