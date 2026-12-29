@@ -124,7 +124,7 @@ class ModuleHandler extends Handler
 		$site_module_info = Context::get('site_module_info');
 
 		// Check unregistered domain action.
-		if (!$site_module_info || !isset($site_module_info->domain_srl) || ($site_module_info->is_default_replaced ?? 'N') === 'Y')
+		if (!$site_module_info || !isset($site_module_info->domain_srl) || toBool($site_module_info->is_default_replaced ?? 'N'))
 		{
 			$site_module_info = ModuleModel::getDefaultDomainInfo();
 			if ($site_module_info)

@@ -250,7 +250,7 @@ class Context
 		}
 
 		// Redirect to SSL if the current domain requires SSL.
-		if (!RX_SSL && PHP_SAPI !== 'cli' && $site_module_info->security !== 'none' && $site_module_info->is_default_replaced !== 'Y')
+		if (!RX_SSL && PHP_SAPI !== 'cli' && $site_module_info->security !== 'none' && !toBool($site_module_info->is_default_replaced ?? 'N'))
 		{
 			$url = self::getDefaultUrl($site_module_info, true) . RX_REQUEST_URL;
 			self::redirect($url, 301);
