@@ -67,6 +67,13 @@ class poll_maker extends EditorHandler
 		// Get the information related to the survey
 		$oPollModel = getModel('poll');
 		$poll_data = $oPollModel->_getPollinfo($args->poll_srl);
+		if ($poll_data instanceof BaseObject && !$poll_data->toBool())
+		{
+			$poll_data = (object)[
+				'error' => $poll_data->getError(),
+				'message' => $poll_data->getMessage(),
+			];
+		}
 
 		Context::set('poll_data', $poll_data);
 		Context::set('colorset', $args->colorset ?? null);
