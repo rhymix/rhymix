@@ -423,11 +423,14 @@ class MemberView extends Member
 
 		$_SESSION['rechecked_password_step'] = 'INPUT_PASSWORD';
 
-		$templateFile = $this->getTemplatePath().'rechecked_password.html';
-		if(!is_readable($templateFile))
+		$templateFile = $this->getTemplatePath().'rechecked_password.blade.php';
+		if (!file_exists($templateFile) || !is_readable($templateFile))
 		{
-			$templatePath = sprintf('%sskins/default', $this->module_path);
-			$this->setTemplatePath($templatePath);
+			$templateFile = $this->getTemplatePath().'rechecked_password.html';
+			if (!file_exists($templateFile) || !is_readable($templateFile))
+			{
+				$this->setTemplatePath($this->module_path . 'skins/default');
+			}
 		}
 
 		if ($this->member_config->identifier == 'email_address')
