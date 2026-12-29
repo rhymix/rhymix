@@ -890,8 +890,11 @@ class MemberController extends Member
 		}
 
 		// Save Signature
-		$signature = Context::get('signature');
-		$this->putSignature($args->member_srl, $signature);
+		if ($config->signature === 'Y')
+		{
+			$signature = strval(Context::get('signature'));
+			$this->putSignature($args->member_srl, $signature);
+		}
 
 		// Log-in
 		if ($config->enable_confirm != 'Y')
@@ -1199,11 +1202,14 @@ class MemberController extends Member
 		}
 
 		// Save Signature
-		$signature = Context::get('signature');
-		$this->putSignature($args->member_srl, $signature);
-		if($config->member_allow_fileupload === 'Y')
+		if ($config->signature === 'Y')
 		{
-			getController('file')->setFilesValid($args->member_srl, 'sig');
+			$signature = strval(Context::get('signature'));
+			$this->putSignature($args->member_srl, $signature);
+			if ($config->member_allow_fileupload === 'Y')
+			{
+				getController('file')->setFilesValid($args->member_srl, 'sig');
+			}
 		}
 
 		// Get user_id information
