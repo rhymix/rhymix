@@ -2040,20 +2040,37 @@ class ModuleModel extends Module
 		}
 
 		// Get module grant information
+		$own_xml_info = null;
 		if (!$xml_info)
 		{
 			$xml_info = self::getModuleActionXml($module_info->module);
+			$xml_grant_list = isset($xml_info->grant) ? get_object_vars($xml_info->grant) : [];
+		}
+		else
+		{
+			$own_xml_info = $module_info->module ? self::getModuleActionXml($module_info->module) : null;
+			$xml_grant_list = isset($own_xml_info->grant) ? get_object_vars($own_xml_info->grant) : [];
+			foreach ($xml_info->grant ?? [] as $key => $val)
+			{
+				if (!isset($xml_grant_list[$key]))
+				{
+					$xml_grant_list[$key] = $val;
+				}
+			}
 		}
 
 		// Generate grant
-		$xml_grant_list = isset($xml_info->grant) ? (array)$xml_info->grant : array();
 		$module_grants = self::getModuleGrants($module_info->module_srl ?? 0);
 		if (!$module_grants->toBool() && Context::isInstalled())
 		{
 			throw new Rhymix\Framework\Exceptions\DBError(lang('msg_db_query_failed'));
 		}
+
 		$grant = new Rhymix\Modules\Module\Models\Permission($xml_grant_list, $module_grants->data ?: [], $module_info, $member_info ?: null);
-		$GLOBALS['__MODULE_GRANT__'][$module_info->module][intval($module_info->module_srl ?? 0)][intval($member_info->member_srl ?? 0)] = $grant;
+		if (!$xml_info)
+		{
+			$GLOBALS['__MODULE_GRANT__'][$module_info->module][intval($module_info->module_srl ?? 0)][intval($member_info->member_srl ?? 0)] = $grant;
+		}
 		return $grant;
 	}
 
