@@ -18,7 +18,5 @@
 	<navigation>
 		<index var="sort_index" default="message.list_order" order="desc" />
 		<list_count var="list_count" default="1" />
-		<page_count var="page_count" default="1" />
-		<page var="page" default="1" />
 	</navigation>
 </query>
