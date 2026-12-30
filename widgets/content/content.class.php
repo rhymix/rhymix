@@ -45,7 +45,7 @@ class content extends WidgetHandler
 		// Vertical size of thumbnails
 		if(!$args->thumbnail_height) $args->thumbnail_height = 75;
 		// Viewing options
-		$args->option_view_arr = explode(',',$args->option_view);
+		$args->option_view_arr = explode(',',$args->option_view ?? '');
 		// markup options
 		if(!$args->markup_type) $args->markup_type = 'table';
 		// Set variables used internally
@@ -537,7 +537,7 @@ class content extends WidgetHandler
 				$content_item = new contentItem($rss->title);
 				$content_item->setContentsLink($rss->link);
 				$content_item->setTitle($item->title);
-				$content_item->setNickName(max($item->author,$item->{'dc:creator'}));
+				$content_item->setNickName(max($item->author ?? '',$item->{'dc:creator'} ?? ''));
 				//$content_item->setCategory($item->category);
 				$item->description = preg_replace('!<a href=!is','<a target="_blank" rel="noopener" href=', $item->description);
 				$content_item->setContent($this->_getSummary($item->description, $args->content_cut_size));
@@ -551,7 +551,7 @@ class content extends WidgetHandler
 				{
 					$content_item->setLink($link);
 				}
-				$date = date('YmdHis', strtotime(max($item->pubdate,$item->pubDate,$item->{'dc:date'})));
+				$date = date('YmdHis', strtotime(max($item->pubdate ?? '', $item->pubDate ?? '', $item->{'dc:date'} ?? '')));
 				$content_item->setRegdate($date);
 
 				$content_items[] = $content_item;
@@ -587,7 +587,7 @@ class content extends WidgetHandler
 				$content_item = new contentItem($rss->title);
 				$content_item->setContentsLink($rss->link);
 				$content_item->setTitle($item->title);
-				$content_item->setNickName(max($item->author,$item->{'dc:creator'}));
+				$content_item->setNickName(max($item->author ?? '', $item->{'dc:creator'} ?? ''));
 				//$content_item->setCategory($item->category);
 				$item->description = preg_replace('!<a href=!is','<a target="_blank" rel="noopener" href=', $item->description);
 				$content_item->setContent($this->_getSummary($item->description, $args->content_cut_size));
@@ -601,7 +601,7 @@ class content extends WidgetHandler
 				{
 					$content_item->setLink($link);
 				}
-				$date = date('YmdHis', strtotime(max($item->pubdate,$item->pubDate,$item->{'dc:date'})));
+				$date = date('YmdHis', strtotime(max($item->pubdate ?? '', $item->pubDate ?? '', $item->{'dc:date'} ?? '')));
 				$content_item->setRegdate($date);
 
 				$content_items[] = $content_item;
@@ -688,7 +688,7 @@ class content extends WidgetHandler
 				$content_item->setContent($this->_getSummary($item->description, $args->content_cut_size));
 				$content_item->setThumbnail($this->_getRssThumbnail($item->description));
 				$content_item->setLink($item->link);
-				$date = date('YmdHis', strtotime(max($item->published,$item->updated,$item->{'dc:date'})));
+				$date = date('YmdHis', strtotime(max($item->published ?? '', $item->updated ?? '', $item->{'dc:date'} ?? '')));
 				$content_item->setRegdate($date);
 
 				$content_items[] = $content_item;
@@ -702,15 +702,15 @@ class content extends WidgetHandler
 	{
 		@preg_match('@<img[^>]+src\s*=\s*(?:"(.+)"|\'(.+)\'|([^\s>(?:/>)]+))@', $content, $matches);
 
-		if($matches[1])
+		if(!empty($matches[1]))
 		{
 			return escape($matches[1], false);
 		}
-		elseif($matches[2])
+		elseif(!empty($matches[2]))
 		{
 			return escape($matches[2], false);
 		}
-		elseif($matches[3])
+		elseif(!empty($matches[3]))
 		{
 			return escape($matches[3], false);
 		}

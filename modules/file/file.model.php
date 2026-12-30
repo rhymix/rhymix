@@ -111,6 +111,10 @@ class FileModel extends File
 				$attached_size += $file_info->file_size;
 			}
 		}
+		else
+		{
+			$module_srl = $_SESSION['upload_info'][$editor_sequence]->module_srl ?? 0;
+		}
 
 		// Initialize return value
 		$result = new \stdClass;
