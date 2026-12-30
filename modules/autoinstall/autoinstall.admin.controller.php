@@ -242,7 +242,8 @@ class AutoinstallAdminController extends Autoinstall
 		{
 			return new BaseObject(-1, 'msg_autoinstall_package_not_found');
 		}
-		if (!$package->isInstallable())
+		$check_type = ($mode === 'uninstall') ? 'permissions' : 'all';
+		if (!$package->isInstallable($check_type))
 		{
 			return new BaseObject(-1, 'msg_autoinstall_package_not_installable');
 		}
