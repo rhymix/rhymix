@@ -4,7 +4,7 @@
     <div class="btnArea">
 		<span class="btn-group">
 			<button class="btn" type="button" onclick="doRemoveWidgetCache({$module_info->module_srl}); return false;">{$lang->cmd_remake_cache}</button>
-			<!--@if($logged_info->is_admin=='Y')-->
+			<!--@if($grant->can('config:*'))-->
 			<a class="btn" href="{getUrl('act','dispPageAdminInfo','module_srl',$module_info->module_srl)}">{$lang->cmd_setup}</a>
 			<!--@end-->
 			<!--@if($module_info->page_type != 'OUTSIDE')-->
