@@ -257,7 +257,6 @@ class FileAdminController extends File
 		$config->use_default_file_config = 'Y';
 		$config->use_image_default_file_config = 'Y';
 		$config->use_video_default_file_config = 'Y';
-		$config->image_autoconv = [];
 
 		// Default
 		if (!Context::get('use_default_file_config'))
@@ -299,6 +298,7 @@ class FileAdminController extends File
 		if(!Context::get('use_image_default_file_config'))
 		{
 			$config->use_image_default_file_config = 'N';
+			$config->image_autoconv = [];
 			foreach (Context::get('image_autoconv') ?: [] as $source_type => $target_type)
 			{
 				$source_type = preg_replace('/[^a-z0-9_-]+/', '', strtolower(trim($source_type)));
