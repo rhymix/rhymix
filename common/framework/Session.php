@@ -1057,9 +1057,10 @@ class Session
 		list($lifetime, $refresh_interval, $domain, $path, $secure, $httponly, $samesite) = self::_getParams();
 
 		// Delete the autologin keys from the database.
-		if (self::$_autologin_key)
+		$autologin_key = self::$_autologin_key ?: self::_getAutologinKey();
+		if ($autologin_key)
 		{
-			$output = executeQuery('member.deleteAutologin', (object)array('autologin_key' => substr(self::$_autologin_key, 0, 24)));
+			$output = executeQuery('member.deleteAutologin', (object)array('autologin_key' => substr($autologin_key, 0, 24)));
 			self::$_autologin_key = false;
 			$result = $output->toBool();
 		}

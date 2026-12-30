@@ -1,9 +1,9 @@
 <?php
 /* Copyright (C) NAVER <http://www.navercorp.com> */
 /**
- * @class language_select
+ * @class pollWidget
  * @author NAVER (developers@xpressengine.com)
- * @brief Language selector
+ * @brief Poll widget
  * @version 0.1
  */
 class pollWidget extends WidgetHandler
@@ -21,6 +21,13 @@ class pollWidget extends WidgetHandler
 		// Get the information related to the survey
 		$oPollModel = getModel('poll');
 		$poll_data = $oPollModel->_getPollinfo($args->poll_srl);
+		if ($poll_data instanceof BaseObject && !$poll_data->toBool())
+		{
+			$poll_data = (object)[
+				'error' => $poll_data->getError(),
+				'message' => $poll_data->getMessage(),
+			];
+		}
 
 		// Set a path of the template skin (values of skin, colorset settings)
 		$tpl_path = sprintf('%sskins/%s', $this->widget_path, $args->skin);
@@ -36,5 +43,3 @@ class pollWidget extends WidgetHandler
 		return $oTemplate->compile($tpl_path, $tpl_file);
 	}
 }
-/* End of file language_select.class.php */
-/* Location: ./widgets/language_select/language_select.class.php */

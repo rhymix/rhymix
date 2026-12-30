@@ -34,15 +34,15 @@ class CommentAdminView extends Comment
 		$args->page = max(1, intval(Context::get('page')));
 		$args->sort_index = 'list_order'; // /< Sorting values
 		$args->module_srl = Context::get('module_srl');
+		$args->search_target = Context::get('search_target') ?: null;
+		$args->search_keyword = Context::get('search_keyword') ?: null;
 
 		/*
-		  $search_target = Context::get('search_target');
-		  $search_keyword = Context::get('search_keyword');
-		  if ($search_target == 'is_published' && $search_keyword == 'Y')
+		  if ($args->search_target == 'is_published' && $args->search_keyword == 'Y')
 		  {
 		  $args->status = 1;
 		  }
-		  if ($search_target == 'is_published' && $search_keyword == 'N')
+		  if ($args->search_target == 'is_published' && $args->search_keyword == 'N')
 		  {
 		  $args->status = 0;
 		  }
@@ -101,8 +101,8 @@ class CommentAdminView extends Comment
 		Context::set('member_nick_name', $member_nick_name);
 
 		// Other search options
-		Context::set('search_target', escape(Context::get('search_target'), false));
-		Context::set('search_keyword', escape(Context::get('search_keyword'), false));
+		Context::set('search_target', $args->search_target);
+		Context::set('search_keyword', $args->search_keyword);
 
 		// set the template
 		$this->setTemplatePath($this->module_path . 'tpl');

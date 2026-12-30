@@ -168,7 +168,7 @@ class PageAdminController extends Page
 
 		foreach ($args as $key => $value)
 		{
-			if (!is_int($value) && !is_bool($value))
+			if (!is_int($value) && !is_bool($value) && !in_array($key, ['content','mcontent']))
 			{
 				$args->{$key} = is_array($value) ? array_map(function($v) { return escape($v, true, true); }, $value) : escape($value, true, true);
 			}
@@ -495,7 +495,7 @@ class PageAdminController extends Page
 		$path = str_replace('\\', '/', $path);
 
 		// Check for forbidden paths.
-			if (preg_match('!(?:^|/)files/(?:attach|cache|config|debug|env|member_extra_info|ruleset|site_design|thumbnails)/!i', $path))
+		if (preg_match('!(?:^|/)files/(?:attach|cache|config|debug|env|faceOff|locks|member_extra_info|ruleset|site_design|thumbnails)/!i', $path))
 		{
 			return new BaseObject(-1, $mode === 'P' ? 'msg_invalid_opage_pc_path' : 'msg_invalid_opage_mobile_path');
 		}

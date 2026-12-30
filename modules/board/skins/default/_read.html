@@ -54,7 +54,7 @@
 			</ul>
 		</div>
 		<div class="tns">
-			{@ $tag_list = $oDocument->get('tag_list') }
+			{@ $tag_list = $oDocument->isAccessible() ? ($oDocument->get('tag_list') ?: []) : [] }
 			<span class="tags" cond="count($tag_list ?: [])">
 				<!--@foreach($tag_list as $tag)-->
 					<a href="{getUrl('', 'mid', $mid, 'search_target', 'tag', 'search_keyword', $tag)}" class="tag" rel="tag">{escape($tag, false)}</a><span>,</span>

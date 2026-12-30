@@ -339,19 +339,19 @@ class importerAdminController extends importer
 			$obj->member_srl = getNextSequence();
 			$obj->user_id = base64_decode($xmlObj->member->user_id->body);
 			$obj->password = base64_decode($xmlObj->member->password->body);
-			$obj->user_name = base64_decode($xmlObj->member->user_name->body);
-			$obj->nick_name = base64_decode($xmlObj->member->nick_name->body);
+			$obj->user_name = escape(base64_decode($xmlObj->member->user_name->body), false);
+			$obj->nick_name = escape(base64_decode($xmlObj->member->nick_name->body), false);
 			if(!$obj->user_name) $obj->user_name = $obj->nick_name;
-			$obj->email_address = base64_decode($xmlObj->member->email->body);
-			$obj->homepage = base64_decode($xmlObj->member->homepage->body);
-			$obj->blog = base64_decode($xmlObj->member->blog->body);
+			$obj->email_address = escape(base64_decode($xmlObj->member->email->body), false);
+			$obj->homepage = escape(base64_decode($xmlObj->member->homepage->body), false);
+			$obj->blog = escape(base64_decode($xmlObj->member->blog->body), false);
 			$obj->birthday = substr(base64_decode($xmlObj->member->birthday->body),0,8);
 			$obj->allow_mailing = base64_decode($xmlObj->member->allow_mailing->body);
 			$obj->point = base64_decode($xmlObj->member->point->body);
 			$obj->image_nickname = base64_decode($xmlObj->member->image_nickname->buff->body);
 			$obj->image_mark = base64_decode($xmlObj->member->image_mark->buff->body);
 			$obj->profile_image = base64_decode($xmlObj->member->profile_image->buff->body);
-			$obj->signature = base64_decode($xmlObj->member->signature->body);
+			$obj->signature = escape(base64_decode($xmlObj->member->signature->body), false);
 			$obj->regdate = base64_decode($xmlObj->member->regdate->body);
 			$obj->last_login = base64_decode($xmlObj->member->last_login->body);
 			$obj->extra_vars = new stdClass();
@@ -360,7 +360,7 @@ class importerAdminController extends importer
 				foreach($xmlObj->member->extra_vars as $key => $val)
 				{
 					if(in_array($key, array('node_name','attrs','body'))) continue;
-					$obj->extra_vars->{$key} = base64_decode($val->body);
+					$obj->extra_vars->{$key} = escape(base64_decode($val->body), false);
 				}
 			}
 			// Create url for homepage and blog
@@ -519,46 +519,46 @@ class importerAdminController extends importer
 			if(!$xmlObj) continue;
 			// List objects
 			$obj = new stdClass();
-			$obj->receiver = base64_decode($xmlObj->message->receiver->body);
-			$obj->sender = base64_decode($xmlObj->message->sender->body);
-			$obj->title = base64_decode($xmlObj->message->title->body);
-			$obj->content = base64_decode($xmlObj->message->content->body);
+			$obj->receiver = escape(base64_decode($xmlObj->message->receiver->body), false);
+			$obj->sender = escape(base64_decode($xmlObj->message->sender->body), false);
+			$obj->title = escape(base64_decode($xmlObj->message->title->body), false);
+			$obj->content = removeHackTag(base64_decode($xmlObj->message->content->body));
 			$obj->readed = base64_decode($xmlObj->message->readed->body)=='Y'?'Y':'N';
 			$obj->regdate = base64_decode($xmlObj->message->regdate->body);
 			$obj->readed_date = base64_decode($xmlObj->message->readed_date->body);
 			// Get member_srl of sender/recipient (If not exists, pass)
 			if(!$obj->sender) continue;
 			$sender_args = new stdClass();
-			$sender_args->user_id = $obj->sender;
+			$sender_args->user_id = escape($obj->sender, false);
 			$sender_output = executeQuery('member.getMemberInfo',$sender_args);
-			$sender_srl = $sender_output->data->member_srl;
+			$sender_srl = intval($sender_output->data->member_srl);
 			if(!$sender_srl)
 			{
 				$sender_args = new stdClass();
-				$sender_args->email_address = $obj->sender;
+				$sender_args->email_address = escape($obj->sender, false);
 				$sender_output = executeQuery('member.getMemberInfoByEmailAddress',$sender_args);
-				$sender_srl = $sender_output->data->member_srl;
+				$sender_srl = intval($sender_output->data->member_srl);
 			}
 			if(!$sender_srl) continue;
 			$receiver_args = new stdClass();
-			$receiver_args->user_id = $obj->receiver;
+			$receiver_args->user_id = escape($obj->receiver, false);
 			if(!$obj->receiver) continue;
 			$receiver_output = executeQuery('member.getMemberInfo',$receiver_args);
-			$receiver_srl = $receiver_output->data->member_srl;
+			$receiver_srl = intval($receiver_output->data->member_srl);
 			if(!$receiver_srl)
 			{
 				$receiver_args = new stdClass();
-				$receiver_args->email_address = $obj->receiver;
+				$receiver_args->email_address = escape($obj->receiver, false);
 				$receiver_output = executeQuery('member.getMemberInfoByEmailAddress',$receiver_args);
-				$receiver_srl = $receiver_output->data->member_srl;
+				$receiver_srl = intval($receiver_output->data->member_srl);
 			}
 			if(!$receiver_srl) continue;
 			// Message to save into sender's message box
 			$sender_args->sender_srl = $sender_srl;
 			$sender_args->receiver_srl = $receiver_srl;
 			$sender_args->message_type = 'S';
-			$sender_args->title = $obj->title;
-			$sender_args->content = $obj->content;
+			$sender_args->title = escape($obj->title, false);
+			$sender_args->content = removeHackTag($obj->content);
 			$sender_args->readed = $obj->readed;
 			$sender_args->regdate = $obj->regdate;
 			$sender_args->readed_date = $obj->readed_date;
@@ -576,8 +576,8 @@ class importerAdminController extends importer
 				if(!$receiver_args->sender_srl) $receiver_args->sender_srl = $receiver_srl;
 				$receiver_args->receiver_srl = $receiver_srl;
 				$receiver_args->message_type = 'R';
-				$receiver_args->title = $obj->title;
-				$receiver_args->content = $obj->content;
+				$receiver_args->title = escape($obj->title, false);
+				$receiver_args->content = removeHackTag($obj->content);
 				$receiver_args->readed = $obj->readed;
 				$receiver_args->regdate = $obj->regdate;
 				$receiver_args->readed_date = $obj->readed_date;
@@ -627,7 +627,7 @@ class importerAdminController extends importer
 					$parent = $v->attrs->parent;
 
 					$obj = new stdClass;
-					$obj->title = $category;
+					$obj->title = escape($category, false);
 					$obj->module_srl = $module_srl;
 					if($parent) $obj->parent_srl = $match_sequence[$parent];
 
@@ -724,25 +724,25 @@ class importerAdminController extends importer
 
 			$obj->is_notice = base64_decode($xmlDoc->post->is_notice->body)=='Y'?'Y':'N';
 			$obj->status = base64_decode($xmlDoc->post->is_secret->body)=='Y'?$oDocumentModel->getConfigStatus('secret'):$oDocumentModel->getConfigStatus('public');
-			$obj->title = base64_decode($xmlDoc->post->title->body);
-			$obj->content = base64_decode($xmlDoc->post->content->body);
+			$obj->title = escape(base64_decode($xmlDoc->post->title->body), false);
+			$obj->content = removeHackTag(base64_decode($xmlDoc->post->content->body));
 			$obj->readed_count = intval(base64_decode($xmlDoc->post->readed_count->body ?? ''));
 			$obj->voted_count = intval(base64_decode($xmlDoc->post->voted_count->body ?? ''));
 			$obj->blamed_count = intval(base64_decode($xmlDoc->post->blamed_count->body ?? ''));
 			$obj->password = base64_decode($xmlDoc->post->password->body) ?: null;
-			$obj->user_name = base64_decode($xmlDoc->post->user_name->body);
-			$obj->nick_name = base64_decode($xmlDoc->post->nick_name->body);
+			$obj->user_name = escape(base64_decode($xmlDoc->post->user_name->body), false);
+			$obj->nick_name = escape(base64_decode($xmlDoc->post->nick_name->body), false);
 			if(!$obj->user_name) $obj->user_name = $obj->nick_name;
 			$obj->user_id = base64_decode($xmlDoc->post->user_id->body);
 			$obj->email_address = base64_decode($xmlDoc->post->email->body);
 			$obj->homepage = base64_decode($xmlDoc->post->homepage->body);
 			if($obj->homepage && strncasecmp('http://', $obj->homepage, 7) !== 0 && strncasecmp('https://', $obj->homepage, 8) !== 0) $obj->homepage = 'http://'.$obj->homepage;
-			$obj->tags = base64_decode($xmlDoc->post->tags->body);
+			$obj->tags = escape(base64_decode($xmlDoc->post->tags->body), false);
 			$obj->regdate = base64_decode($xmlDoc->post->regdate->body);
 			$obj->last_update = base64_decode($xmlDoc->post->update->body);
-			$obj->last_updater = base64_decode($xmlDoc->post->last_updater->body);
+			$obj->last_updater = escape(base64_decode($xmlDoc->post->last_updater->body), false);
 			if(!$obj->last_update) $obj->last_update = $obj->regdate;
-			$obj->ipaddress = base64_decode($xmlDoc->post->ipaddress->body);
+			$obj->ipaddress = escape(base64_decode($xmlDoc->post->ipaddress->body), false);
 			$obj->list_order = $obj->update_order = $obj->document_srl*-1;
 			$obj->commentStatus = base64_decode($xmlDoc->post->allow_comment->body)!='N'?'ALLOW':'DENY';
 			$obj->allow_trackback = base64_decode($xmlDoc->post->allow_trackback->body)!='N'?'Y':'N';
@@ -794,6 +794,7 @@ class importerAdminController extends importer
 			// Add extra variables
 			if(count($extra_vars))
 			{
+				$extra_keys = array();
 				foreach($extra_vars as $key => $val)
 				{
 					if(!$val->value) continue;
@@ -801,7 +802,7 @@ class importerAdminController extends importer
 					$e_args->module_srl = $module_srl;
 					$e_args->document_srl = $obj->document_srl;
 					$e_args->var_idx = $val->var_idx;
-					$e_args->value = $val->value;
+					$e_args->value = escape($val->value, false);
 					$e_args->lang_code = $val->lang_code;
 					$e_args->eid = $val->eid;
 					// Create a key for extra vars if not exists (except vars for title and content)
@@ -866,11 +867,11 @@ class importerAdminController extends importer
 				$obj->module_srl = $module_srl;
 				$obj->document_srl = $document_srl;
 				$obj->url = base64_decode($xmlDoc->trackback->url->body);
-				$obj->title = base64_decode($xmlDoc->trackback->title->body);
-				$obj->blog_name = base64_decode($xmlDoc->trackback->blog_name->body);
-				$obj->excerpt = base64_decode($xmlDoc->trackback->excerpt->body);
+				$obj->title = escape(base64_decode($xmlDoc->trackback->title->body), false);
+				$obj->blog_name = escape(base64_decode($xmlDoc->trackback->blog_name->body), false);
+				$obj->excerpt = removeHackTag(base64_decode($xmlDoc->trackback->excerpt->body));
 				$obj->regdate = base64_decode($xmlDoc->trackback->regdate->body);
-				$obj->ipaddress = base64_decode($xmlDoc->trackback->ipaddress->body);
+				$obj->ipaddress = escape(base64_decode($xmlDoc->trackback->ipaddress->body), false);
 				$obj->list_order = -1*$obj->trackback_srl;
 				$output = executeQuery('trackback.insertTrackback', $obj);
 				if($output->toBool()) $cnt++;
@@ -935,21 +936,21 @@ class importerAdminController extends importer
 				$obj->document_srl = $document_srl;
 				$obj->is_secret = base64_decode($xmlDoc->comment->is_secret->body)=='Y'?'Y':'N';
 				$obj->notify_message = base64_decode($xmlDoc->comment->notify_message->body)=='Y'?'Y':'N';
-				$obj->content = base64_decode($xmlDoc->comment->content->body);
+				$obj->content = removeHackTag(base64_decode($xmlDoc->comment->content->body));
 				$obj->voted_count = intval(base64_decode($xmlDoc->comment->voted_count->body ?? ''));
 				$obj->blamed_count = intval(base64_decode($xmlDoc->comment->blamed_count->body ?? ''));
 				$obj->password = base64_decode($xmlDoc->comment->password->body) ?: null;
-				$obj->user_name =base64_decode($xmlDoc->comment->user_name->body);
-				$obj->nick_name = base64_decode($xmlDoc->comment->nick_name->body);
+				$obj->user_name = escape(base64_decode($xmlDoc->comment->user_name->body), false);
+				$obj->nick_name = escape(base64_decode($xmlDoc->comment->nick_name->body), false);
 				if(!$obj->user_name) $obj->user_name = $obj->nick_name;
 				$obj->user_id = base64_decode($xmlDoc->comment->user_id->body);
 				$obj->member_srl = 0;
-				$obj->email_address = base64_decode($xmlDoc->comment->email->body);
-				$obj->homepage = base64_decode($xmlDoc->comment->homepage->body);
+				$obj->email_address = escape(base64_decode($xmlDoc->comment->email->body), false);
+				$obj->homepage = escape(base64_decode($xmlDoc->comment->homepage->body), false);
 				$obj->regdate = base64_decode($xmlDoc->comment->regdate->body);
 				$obj->last_update = base64_decode($xmlDoc->comment->update->body);
 				if(!$obj->last_update) $obj->last_update = $obj->regdate;
-				$obj->ipaddress = base64_decode($xmlDoc->comment->ipaddress->body);
+				$obj->ipaddress = escape(base64_decode($xmlDoc->comment->ipaddress->body), false);
 				$obj->status = base64_decode($xmlDoc->comment->status->body)==''?'1':base64_decode($xmlDoc->comment->status->body);
 				$obj->list_order = $obj->comment_srl*-1;
 				// Check user ID
@@ -1067,7 +1068,7 @@ class importerAdminController extends importer
 			{
 				$xmlDoc = Rhymix\Framework\Parsers\XEXMLParser::loadXMLString($buff);
 
-				$file_obj->source_filename = base64_decode($xmlDoc->attach->filename->body);
+				$file_obj->source_filename = Rhymix\Framework\Filters\FilenameFilter::clean(base64_decode($xmlDoc->attach->filename->body));
 				$file_obj->download_count = base64_decode($xmlDoc->attach->download_count->body);
 
 				if(!$file_obj->file)
@@ -1213,6 +1214,7 @@ class importerAdminController extends importer
 		if(empty($xmlDoc->extra_vars->key)) return array();
 
 		$index = 1;
+		$extra_vars = array();
 		foreach($xmlDoc->extra_vars->key as $k => $v)
 		{
 			$vobj = new stdClass();
@@ -1220,7 +1222,7 @@ class importerAdminController extends importer
 			{
 				$vobj->var_idx = base64_decode($v->var_idx->body);
 				$vobj->lang_code = base64_decode($v->lang_code->body);
-				$vobj->value = base64_decode($v->value->body);
+				$vobj->value = escape(base64_decode($v->value->body), false);
 				$vobj->eid = base64_decode($v->eid->body);
 
 			}
@@ -1228,7 +1230,7 @@ class importerAdminController extends importer
 			{
 				$vobj->var_idx = $index;
 				$vobj->lang_code = Context::getLangType();
-				$vobj->value = base64_decode($v->body);
+				$vobj->value = escape(base64_decode($v->body), false);
 				$vobj->eid = 'extra_vars'.$index;
 			}
 			$extra_vars["extra_vars".$index] = $vobj;

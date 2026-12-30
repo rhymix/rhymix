@@ -703,27 +703,30 @@ class ModuleConfig extends Base
 		$oDB->begin();
 
 		// Save module managers.
-		$managers = Context::get('admin_member');
-		$scopes = Context::get('admin_scopes') ?: null;
-		if (is_string($scopes) && $scopes !== '')
+		if ($this->user->isAdmin())
 		{
-			$scopes = explode('|@|', $scopes);
-		}
-
-		ModuleInfoModel::deleteManager($module_srl);
-		if ($managers)
-		{
-			$managers = explode(',', $managers);
-			foreach($managers as $user_id)
+			$managers = Context::get('admin_member');
+			$scopes = Context::get('admin_scopes') ?: null;
+			if (is_string($scopes) && $scopes !== '')
 			{
-				$user_id = trim($user_id);
-				if ($user_id)
+				$scopes = explode('|@|', $scopes);
+			}
+
+			ModuleInfoModel::deleteManager($module_srl);
+			if ($managers)
+			{
+				$managers = explode(',', $managers);
+				foreach($managers as $user_id)
 				{
-					$output = ModuleInfoModel::insertManager($module_srl, $user_id, $scopes);
-					if (!$output->toBool())
+					$user_id = trim($user_id);
+					if ($user_id)
 					{
-						$oDB->rollback();
-						return $output;
+						$output = ModuleInfoModel::insertManager($module_srl, $user_id, $scopes);
+						if (!$output->toBool())
+						{
+							$oDB->rollback();
+							return $output;
+						}
 					}
 				}
 			}

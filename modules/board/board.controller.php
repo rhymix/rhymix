@@ -803,7 +803,7 @@ class BoardController extends Board
 			}
 		}
 
-		if ($module_info->protect_admin_content_delete === 'Y' && $grant->manager == false)
+		if ($module_info->protect_admin_content_delete === 'Y' && $this->user->is_admin !== 'Y')
 		{
 			$member_info = MemberModel::getMemberInfo($comment->get('member_srl'));
 			if($member_info->is_admin === 'Y')

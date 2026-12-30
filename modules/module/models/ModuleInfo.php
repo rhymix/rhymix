@@ -1080,7 +1080,7 @@ class ModuleInfo
 		}
 
 		$output = executeQuery('module.insertAdminId', $args);
-		Cache::delete("site_and_module:module_admins:$module_srl");
+		Cache::clearGroup('site_and_module');
 		return $output;
 	}
 
@@ -1117,7 +1117,7 @@ class ModuleInfo
 		}
 
 		$output = executeQuery('module.deleteAdminId', $args);
-		Cache::delete("site_and_module:module_admins:$module_srl");
+		Cache::clearGroup('site_and_module');
 		return $output;
 	}
 

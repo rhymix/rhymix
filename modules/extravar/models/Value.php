@@ -439,6 +439,10 @@ class Value
 			{
 				$value = 'http://' . $value;
 			}
+			if ($value && preg_match('!\b(javascript:|on\w+\s*=)!i', preg_replace('/\s+/', '', $value)))
+			{
+				$value = '';
+			}
 			return escape($value, false);
 		}
 

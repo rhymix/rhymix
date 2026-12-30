@@ -86,7 +86,7 @@ class Permission
 		}
 
 		// If the member is an administrator, grant all possible permissions.
-		if ($member_info && $member_info->is_admin === 'Y')
+		if ($member_info && isset($member_info->is_admin) && $member_info->is_admin === 'Y')
 		{
 			$this->_scopes = true;
 			foreach ($this->_spec as $key => $requirement)
@@ -254,20 +254,38 @@ class Permission
 		}
 
 		// Get module grant information
+		// Get module grant information
+		$is_cacheable = true;
 		if (!$xml_info)
 		{
 			$xml_info = ModuleDefinition::getModuleActionXml($module_info->module);
+			$xml_grant_list = isset($xml_info->grant) ? get_object_vars($xml_info->grant) : [];
+		}
+		else
+		{
+			$own_xml_info = $module_info->module ? ModuleDefinition::getModuleActionXml($module_info->module) : null;
+			$xml_grant_list = isset($own_xml_info->grant) ? get_object_vars($own_xml_info->grant) : [];
+			foreach ($xml_info->grant ?? [] as $key => $val)
+			{
+				if (!isset($xml_grant_list[$key]))
+				{
+					$is_cacheable = false;
+					$xml_grant_list[$key] = $val;
+				}
+			}
 		}
 
 		// Generate a Permission object
-		$xml_grant_list = isset($xml_info->grant) ? (array)($xml_info->grant) : array();
 		$module_grants = ModuleInfo::getGrants($module_srl);
 		if (!$module_grants->toBool() && Context::isInstalled())
 		{
 			throw new DBError(lang('msg_db_query_failed'));
 		}
 		$permission = new self($xml_grant_list, $module_grants->data ?: [], $module_info, $member_info);
-		ModuleCache::$modulePermissions[$module_info->module][$module_srl][$member_srl] = $permission;
+		if ($is_cacheable)
+		{
+			ModuleCache::$modulePermissions[$module_info->module][$module_srl][$member_srl] = $permission;
+		}
 		return $permission;
 	}
 

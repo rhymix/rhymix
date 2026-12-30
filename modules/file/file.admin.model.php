@@ -21,6 +21,7 @@ class FileAdminModel extends File
 	 * Search options:
 	 * - s_module_srl:          int[] or int, search module_srl
 	 * - exclude_module_srl:    int[] or int, exclude module_srl
+	 * - s_upload_target_type:  string[] or string
 	 * - isvalid:               Y or N
 	 * - direct_download:       Y or N
 	 * - s_filename:            string, like operation
@@ -87,6 +88,7 @@ class FileAdminModel extends File
 		$args->page_count = isset($obj->page_count) ? ($obj->page_count? $obj->page_count : 10) : 10;
 		$args->s_module_srl = $obj->module_srl ?? null;
 		$args->exclude_module_srl = $obj->exclude_module_srl ?? null;
+		$args->s_upload_target_type = $obj->s_upload_target_type ?? null;
 		if(toBool($obj->exclude_secret ?? null))
 		{
 			$args->document_status = array('PUBLIC');

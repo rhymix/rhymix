@@ -314,24 +314,28 @@ class CommentController extends Comment
 		$oDB = DB::getInstance();
 		$oDB->begin();
 
-		$args = new stdClass();
-		$d_args = new stdClass();
-		$args->comment_srl = $d_args->comment_srl = $comment_srl;
-		$d_args->member_srl = $this->user->member_srl;
 		if ($trigger_obj->update_target === 'voted_count')
 		{
-			$args->voted_count = $trigger_obj->after_point;
-			$output = executeQuery('comment.updateVotedCount', $args);
+			$output = executeQuery('comment.updateVotedCount', ['comment_srl' => $comment_srl, 'voted_count' => $trigger_obj->after_point]);
 		}
 		else
 		{
-			$args->blamed_count = $trigger_obj->after_point;
-			$output = executeQuery('comment.updateBlamedCount', $args);
+			$output = executeQuery('comment.updateBlamedCount', ['comment_srl' => $comment_srl, 'blamed_count' => $trigger_obj->after_point]);
 		}
-		$d_output = executeQuery('comment.deleteCommentVotedLog', $d_args);
-		if(!$d_output->toBool()) return $d_output;
+		if (!$output->toBool())
+		{
+			$oDB->rollback();
+			return $output;
+		}
 
-		//session reset
+		$output = executeQuery('comment.deleteCommentVotedLog', $args);
+		if (!$output->toBool())
+		{
+			$oDB->rollback();
+			return $output;
+		}
+
+		// session reset
 		unset($_SESSION['voted_comment'][$comment_srl]);
 
 		// Call a trigger (after)
@@ -581,9 +585,9 @@ class CommentController extends Comment
 		if($logged_info->member_srl && !$manual_inserted)
 		{
 			$obj->member_srl = $logged_info->member_srl;
-			$obj->user_id = htmlspecialchars_decode($logged_info->user_id);
-			$obj->user_name = htmlspecialchars_decode($logged_info->user_name);
-			$obj->nick_name = htmlspecialchars_decode($logged_info->nick_name);
+			$obj->user_id = $logged_info->user_id;
+			$obj->user_name = $logged_info->user_name;
+			$obj->nick_name = $logged_info->nick_name;
 			$obj->email_address = $logged_info->email_address;
 			$obj->homepage = $logged_info->homepage;
 		}
@@ -891,8 +895,8 @@ class CommentController extends Comment
 					A new comment on the document \"" . $oDocument->getTitleText() . "\" is waiting for your approval.
 					<br />
 					<br />
-					Author: " . $member_info->nick_name . "
-					<br />Author e-mail: " . $member_info->email_address . "
+					Author: " . escape($member_info->nick_name, false) . "
+					<br />Author e-mail: " . escape($member_info->email_address, false) . "
 					<br />From : <a href=\"" . $url_comment . "\">" . $url_comment . "</a>
 					<br />
 					<br />Comment:
@@ -912,8 +916,8 @@ class CommentController extends Comment
 			else
 			{
 				$mail_content = "
-					Author: " . $member_info->nick_name . "
-					<br />Author e-mail: " . $member_info->email_address . "
+					Author: " . escape($member_info->nick_name, false) . "
+					<br />Author e-mail: " . escape($member_info->email_address, false) . "
 					<br />From : <a href=\"" . $url_comment . "\">" . $url_comment . "</a>
 					<br />
 					<br />Comment:
@@ -1371,7 +1375,9 @@ class CommentController extends Comment
 		}
 
 		// Remove the thumbnail file
-		Rhymix\Framework\Storage::deleteDirectory(RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($comment_srl, 3)));
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($comment_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
+		Rhymix\Framework\Storage::deleteEmptyDirectory($thumbnail_path);
 
 		// commit
 		$oDB->commit();
@@ -1491,7 +1497,9 @@ class CommentController extends Comment
 		$oDB->commit();
 
 		// Remove the thumbnail file
-		Rhymix\Framework\Storage::deleteDirectory(RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->comment_srl, 3)));
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->comment_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
+		Rhymix\Framework\Storage::deleteEmptyDirectory($thumbnail_path);
 
 		$output->add('document_srl', $oComment->document_srl);
 		return $output;
@@ -1939,6 +1947,7 @@ class CommentController extends Comment
 		}
 		else
 		{
+			$args->member_srl = 0;
 			$args->ipaddress = \RX_CLIENT_IP;
 		}
 		$log_output = executeQuery('comment.getCommentDeclaredLogInfo', $args);
@@ -1949,9 +1958,7 @@ class CommentController extends Comment
 		}
 
 		// Get current declared count
-		$args = new stdClass();
-		$args->comment_srl = $comment_srl;
-		$output = executeQuery('comment.getDeclaredComment', $args);
+		$output = executeQuery('comment.getDeclaredComment', ['comment_srl' => $comment_srl]);
 		$declared_count = ($output->data->declared_count) ? $output->data->declared_count : 0;
 
 		// Call a trigger (before)
@@ -1967,11 +1974,11 @@ class CommentController extends Comment
 
 		if ($declared_count > 1)
 		{
-			$output = executeQuery('comment.updateDeclaredCommentCancel', $args);
+			$output = executeQuery('comment.updateDeclaredCommentCancel', ['comment_srl' => $comment_srl]);
 		}
 		else
 		{
-			$output = executeQuery('comment.deleteDeclaredComments', $args);
+			$output = executeQuery('comment.deleteDeclaredComments', ['comment_srl' => $comment_srl]);
 		}
 		if (!$output->toBool())
 		{

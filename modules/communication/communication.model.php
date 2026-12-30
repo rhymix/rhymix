@@ -294,7 +294,7 @@ class CommunicationModel extends communication
 	public static function getMessageFiles($message)
 	{
 		$upload_target_srl = $message->message_type === 'S' ? $message->message_srl : $message->related_srl;
-		$file_list = getModel('file')->getFiles($upload_target_srl);
+		$file_list = FileModel::getFiles($upload_target_srl, [], 'file_srl', true, 'msg');
 		return $file_list ?: [];
 	}
 

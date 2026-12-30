@@ -876,6 +876,32 @@ class Storage
 	}
 
 	/**
+	 * Delete files in a directory, leaving subdirectories intact.
+	 *
+	 * @param string $dirname
+	 * @return bool
+	 */
+	public static function deleteFilesInDirectory(string $dirname): bool
+	{
+		$dirname = rtrim($dirname, '/\\');
+		if (!self::isDirectory($dirname))
+		{
+			return false;
+		}
+
+		$result = true;
+		foreach (glob($dirname . '/*', GLOB_NOSORT) as $filename)
+		{
+			if (self::isFile($filename))
+			{
+				$result = $result && self::delete($filename);
+			}
+		}
+
+		return $result;
+	}
+
+	/**
 	 * Prevent access to a directory by creating .htaccess and index.html files in it.
 	 *
 	 * This is a best-effort measure only, and depends on web server configuration.

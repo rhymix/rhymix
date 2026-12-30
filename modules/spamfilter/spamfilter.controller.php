@@ -19,11 +19,16 @@ class SpamfilterController extends Spamfilter
 	);
 
 	/**
-	 * @brief Call this function in case you need to stop the spam filter's usage during the batch work
+	 * Avoid logging for certain actions by setting a flag.
 	 */
-	public static function setAvoidLog()
+	protected static $_avoid_log = false;
+
+	/**
+	 * Set the avoid log flag.
+	 */
+	public static function setAvoidLog(bool $value = true)
 	{
-		$_SESSION['avoid_log'] = true;
+		self::$_avoid_log = $value;
 	}
 
 	/**
@@ -34,20 +39,17 @@ class SpamfilterController extends Spamfilter
 	 */
 	public function triggerInsertDocument($obj, $mode = 'insert')
 	{
-		if (!empty($_SESSION['avoid_log']))
+		if ($this->user->isAdmin() || self::$_avoid_log || !empty($_SESSION['avoid_log']))
 		{
 			return;
 		}
 
-		// Check the login status, login information, and permission
+		// Check the login status and permission
 		$is_logged = Context::get('is_logged');
-		$logged_info = Context::get('logged_info');
 		$grant = Context::get('grant');
-		// In case logged in, check if it is an administrator
-		if($is_logged)
+		if ($grant->manager)
 		{
-			if($logged_info->is_admin == 'Y') return;
-			if($grant->manager) return;
+			return;
 		}
 
 		// Check rate limit
@@ -119,20 +121,17 @@ class SpamfilterController extends Spamfilter
 	 */
 	public function triggerInsertComment($obj, $mode = 'insert')
 	{
-		if (!empty($_SESSION['avoid_log']))
+		if ($this->user->isAdmin() || self::$_avoid_log || !empty($_SESSION['avoid_log']))
 		{
 			return;
 		}
 
-		// Check the login status, login information, and permission
+		// Check the login status and permission
 		$is_logged = Context::get('is_logged');
-		$logged_info = Context::get('logged_info');
 		$grant = Context::get('grant');
-		// In case logged in, check if it is an administrator
-		if($is_logged)
+		if ($grant->manager)
 		{
-			if($logged_info->is_admin == 'Y') return;
-			if($grant->manager) return;
+			return;
 		}
 
 		// Check rate limit
@@ -190,12 +189,12 @@ class SpamfilterController extends Spamfilter
 	 */
 	public function triggerVote(&$obj)
 	{
-		if (!empty($_SESSION['avoid_log']))
+		if ($this->user->isAdmin() || self::$_avoid_log || !empty($_SESSION['avoid_log']))
 		{
 			return;
 		}
 
-		if ($this->user->isAdmin() || (Context::get('grant')->manager ?? false))
+		if (Context::get('grant')->manager ?? false)
 		{
 			return;
 		}
@@ -222,12 +221,12 @@ class SpamfilterController extends Spamfilter
 	 */
 	public function triggerDeclare(&$obj)
 	{
-		if (!empty($_SESSION['avoid_log']))
+		if ($this->user->isAdmin() || self::$_avoid_log || !empty($_SESSION['avoid_log']))
 		{
 			return;
 		}
 
-		if ($this->user->isAdmin() || (Context::get('grant')->manager ?? false))
+		if (Context::get('grant')->manager ?? false)
 		{
 			return;
 		}
@@ -250,12 +249,12 @@ class SpamfilterController extends Spamfilter
 	 */
 	public function triggerSendMessage(&$obj)
 	{
-		if($this->user->isAdmin() || !empty($_SESSION['avoid_log']))
+		if ($this->user->isAdmin() || self::$_avoid_log || !empty($_SESSION['avoid_log']))
 		{
 			return;
 		}
 
-		if(isset($obj->use_spamfilter) && $obj->use_spamfilter === false)
+		if (isset($obj->use_spamfilter) && $obj->use_spamfilter === false)
 		{
 			return;
 		}
@@ -285,11 +284,11 @@ class SpamfilterController extends Spamfilter
 	}
 
 	/**
-	 * @brief while document manager is running, stop filter
+	 * For avoiding logging during document management operations.
 	 */
 	public function triggerManageDocument(&$obj)
 	{
-		$this->setAvoidLog();
+		self::setAvoidLog();
 	}
 
 	/**

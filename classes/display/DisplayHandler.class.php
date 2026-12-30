@@ -65,7 +65,7 @@ class DisplayHandler extends Handler
 			{
 				$handler = new Rhymix\Framework\Responses\RawTemplateResponse($oModule->getHttpStatusCode());
 				$handler->setTemplate($oModule->getTemplatePath(), $oModule->getTemplateFile());
-				$content_type = Context::get('response_content_type');
+				$content_type = Context::get('_rx_response_content_type');
 				if ($content_type)
 				{
 					$handler->setContentType($content_type);
