@@ -146,7 +146,6 @@ class EditorAdminController extends Editor
 	 */
 	function procEditorAdminGeneralConfig()
 	{
-		$oModuleController = getController('module');
 		$configVars = Context::getRequestVars();
 
 		$config = new stdClass;
@@ -245,6 +244,21 @@ class EditorAdminController extends Editor
 		$config->autoinsert_position = in_array($configVars->autoinsert_position, array('paragraph', 'inline')) ? $configVars->autoinsert_position : 'paragraph';
 		$config->timestamp = time();
 
+		// Normalize types and sanitize values.
+		foreach ($config as $key => $value)
+		{
+			if (preg_match('/editor_(skin|colorset|height|toolbar)$/', $key, $matches))
+			{
+				$config->{$key} = $matches[1] === 'height' ? intval($value) : preg_replace('/[^a-zA-Z0-9._-]/', '', $value);
+			}
+			elseif (!is_int($value))
+			{
+				$config->{$key} = is_array($value) ? array_map('escape', $value) : escape($value);
+			}
+		}
+
+		// Save settings.
+		$oModuleController = ModuleController::getInstance();
 		$oModuleController->insertModuleConfig('editor', $config);
 		$this->setRedirectUrl(Context::get('error_return_url'));
 	}

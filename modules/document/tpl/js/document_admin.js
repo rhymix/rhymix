@@ -106,11 +106,8 @@ function getDocumentList() {
 		if(this.checked) cartList.push(this.value);
 	});
 
-    var params = new Array();
-    var response_tags = ['error','message', 'document_list'];
-	params["document_srls"] = cartList.join(",");
-
-    exec_xml('document','procDocumentGetList',params, completeGetDocumentList, response_tags);
+    var params = { 'document_srls' : cartList };
+    exec_json('document.procDocumentGetList', params, completeGetDocumentList);
 }
 
 function completeGetDocumentList(ret_obj, response_tags)
@@ -124,16 +121,15 @@ function completeGetDocumentList(ret_obj, response_tags)
 	}
 	else
 	{
-		var document_list = ret_obj['document_list']['item'];
-		if(!jQuery.isArray(document_list)) document_list = [document_list];
+		var document_list = ret_obj['document_list'];
 		for(var x in document_list)
 		{
 			var objDocument = document_list[x];
 			htmlListBuffer += '<tr>' +
-								'<td class="title">'+ objDocument.variables.title +'</td>' +
-								'<td class="nowr">'+ objDocument.variables.nick_name +'</td>' +
-								'<td class="nowr">'+ objDocument.variables.ipaddress +'</td>' +
-								'<td class="nowr">'+ objDocument.variables.status_name +'</td>' +
+								'<td class="title">'+ String(objDocument.title).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(objDocument.nick_name).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(objDocument.ipaddress).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(objDocument.status_name).escape(false) +'</td>' +
 							'</tr>'+
 							'<input type="hidden" name="cart[]" value="'+objDocument.document_srl+'" />';
 		}

@@ -444,9 +444,7 @@ class mcontent extends WidgetHandler
 
 	function _getRssItems($args)
 	{
-		// Date Format
-		$DATE_FORMAT = $args->date_format ? $args->date_format : "Y-m-d H:i:s";
-
+		$content_items = array();
 		$buff = $this->requestFeedContents($args->rss_url);
 
 		$encoding = preg_match("/<\?xml.*encoding=\"(.+)\".*\?>/i", $buff, $matches);
@@ -461,13 +459,15 @@ class mcontent extends WidgetHandler
 		{
 			$rss->title = $xml_doc->rss->channel->title->body;
 			$rss->link = $xml_doc->rss->channel->link->body;
+			if (!preg_match('!^https?://!i', $rss->link))
+			{
+				$rss->link = '';
+			}
 
 			$items = $xml_doc->rss->channel->item;
 
 			if(!$items) return;
 			if($items && !is_array($items)) $items = array($items);
-
-			$content_items = array();
 
 			foreach ($items as $key => $value)
 			{
@@ -488,7 +488,11 @@ class mcontent extends WidgetHandler
 				//$content_item->setCategory($item->category);
 				$item->description = preg_replace('!<a href=!is','<a target="_blank" rel="noopener" href=', $item->description);
 				$content_item->setContent($this->_getSummary($item->description, $args->content_cut_size));
-				$content_item->setLink($item->link);
+				$link = trim($item->link ?? '');
+				if (preg_match('!^https?://!i', $link))
+				{
+					$content_item->setLink($link);
+				}
 				$date = date('YmdHis', strtotime(max($item->pubdate,$item->pubDate,$item->{'dc:date'})));
 				$content_item->setRegdate($date);
 
@@ -500,13 +504,15 @@ class mcontent extends WidgetHandler
 			// rss1.0 supported (XE's XML is case-insensitive because XML parser converts all to small letters) Fixed by misol
 			$rss->title = $xml_doc->{'rdf:rdf'}->channel->title->body;
 			$rss->link = $xml_doc->{'rdf:rdf'}->channel->link->body;
+			if (!preg_match('!^https?://!i', $rss->link))
+			{
+				$rss->link = '';
+			}
 
 			$items = $xml_doc->{'rdf:rdf'}->item;
 
 			if(!$items) return;
 			if($items && !is_array($items)) $items = array($items);
-
-			$content_items = array();
 
 			foreach ($items as $key => $value)
 			{
@@ -527,7 +533,11 @@ class mcontent extends WidgetHandler
 				//$content_item->setCategory($item->category);
 				$item->description = preg_replace('!<a href=!is','<a target="_blank" rel="noopener" href=', $item->description);
 				$content_item->setContent($this->_getSummary($item->description, $args->content_cut_size));
-				$content_item->setLink($item->link);
+				$link = trim($item->link ?? '');
+				if (preg_match('!^https?://!i', $link))
+				{
+					$content_item->setLink($link);
+				}
 				$date = date('YmdHis', strtotime(max($item->pubdate,$item->pubDate,$item->{'dc:date'})));
 				$content_item->setRegdate($date);
 
@@ -543,21 +553,26 @@ class mcontent extends WidgetHandler
 			{
 				foreach ($links as $value)
 				{
-					if($value->attrs->rel == 'alternate')
+					if($value->attrs->rel == 'alternate' && preg_match('!^https?://!i', $value->attrs->href ?? ''))
 					{
 						$rss->link = $value->attrs->href;
 						break;
 					}
 				}
 			}
-			else if($links->attrs->rel == 'alternate') $rss->link = $links->attrs->href;
+			elseif($links->attrs->rel == 'alternate' && preg_match('!^https?://!i', $links->attrs->href ?? ''))
+			{
+				$rss->link = $links->attrs->href;
+			}
+			else
+			{
+				$rss->link = '';
+			}
 
 			$items = $xml_doc->feed->entry;
 
 			if(!$items) return;
 			if($items && !is_array($items)) $items = array($items);
-
-			$content_items = array();
 
 			foreach ($items as $key => $value)
 			{
@@ -576,14 +591,17 @@ class mcontent extends WidgetHandler
 				{
 					foreach ($links as $val)
 					{
-						if($val->attrs->rel == 'alternate')
+						if($val->attrs->rel == 'alternate' && preg_match('!^https?://!i', $val->attrs->href ?? ''))
 						{
 							$item->link = $val->attrs->href;
 							break;
 						}
 					}
 				}
-				else if($links->attrs->rel == 'alternate') $item->link = $links->attrs->href;
+				elseif($links->attrs->rel == 'alternate' && preg_match('!^https?://!i', $links->attrs->href ?? ''))
+				{
+					$item->link = $links->attrs->href;
+				}
 
 				$content_item->setContentsLink($rss->link);
 				if($item->title)
@@ -709,15 +727,15 @@ class mcontentItem extends BaseObject
 
 	function __construct($browser_title='')
 	{
-		$this->browser_title = $browser_title;
+		$this->browser_title = escape($browser_title, false);
 	}
 	function setContentsLink($link)
 	{
-		$this->contents_link = $link;
+		$this->contents_link = escape($link, false);
 	}
 	function setFirstThumbnailIdx($first_thumbnail_idx)
 	{
-		if (!isset($this->first_thumbnail) && $first_thumbnail_idx > -1)
+		if (!isset($this->first_thumbnail_idx) && $first_thumbnail_idx > -1)
 		{
 			$this->has_first_thumbnail_idx = true;
 			$this->first_thumbnail_idx= $first_thumbnail_idx;
@@ -739,11 +757,11 @@ class mcontentItem extends BaseObject
 	}
 	function setLink($url)
 	{
-		$this->add('url',$url);
+		$this->add('url', escape($url, false));
 	}
 	function setTitle($title)
 	{
-		$this->add('title',$title);
+		$this->add('title', escape(strip_tags($title), false));
 	}
 
 	function setThumbnail($thumbnail)
@@ -752,36 +770,36 @@ class mcontentItem extends BaseObject
 	}
 	function setContent($content)
 	{
-		$this->add('content',$content);
+		$this->add('content', $content);
 	}
 	function setRegdate($regdate)
 	{
-		$this->add('regdate',$regdate);
+		$this->add('regdate', escape($regdate, false));
 	}
 	function setNickName($nick_name)
 	{
-		$this->add('nick_name',$nick_name);
+		$this->add('nick_name', escape($nick_name, false));
 	}
 	// Save author's homepage url by misol
 	function setAuthorSite($site_url)
 	{
-		$this->add('author_site',$site_url);
+		$this->add('author_site', escape($site_url, false));
 	}
 	function setCategory($category)
 	{
-		$this->add('category',$category);
+		$this->add('category', escape($category, false));
 	}
 	function getBrowserTitle()
 	{
-		return $this->browser_title;
+		return escape(Context::replaceUserLang($this->browser_title, true), false, true);
 	}
 	function getDomain()
 	{
-		return $this->domain;
+		return escape($this->domain, false);
 	}
 	function getContentsLink()
 	{
-		return $this->contents_link;
+		return escape($this->contents_link, false);
 	}
 
 	function getFirstThumbnailIdx()
@@ -791,7 +809,7 @@ class mcontentItem extends BaseObject
 
 	function getLink()
 	{
-		return $this->get('url');
+		return escape($this->get('url'), false);
 	}
 	function getModuleSrl()
 	{
@@ -807,7 +825,7 @@ class mcontentItem extends BaseObject
 		if($this->get('title_bold') == 'Y') $attrs[] = 'font-weight:bold';
 		if($this->get('title_color') && $this->get('title_color') != 'N') $attrs[] = 'color:#'.$this->get('title_color');
 
-		if(count($attrs)) $title = sprintf("<span style=\"%s\">%s</span>", implode(';', $attrs), htmlspecialchars($title));
+		if(count($attrs)) $title = sprintf("<span style=\"%s\">%s</span>", implode(';', $attrs), escape($title, false));
 
 		return $title;
 	}
@@ -817,15 +835,15 @@ class mcontentItem extends BaseObject
 	}
 	function getCategory()
 	{
-		return $this->get('category');
+		return escape(Context::replaceUserLang($this->get('category'), true), false, true);
 	}
 	function getNickName()
 	{
-		return $this->get('nick_name');
+		return escape($this->get('nick_name'), false);
 	}
 	function getAuthorSite()
 	{
-		return $this->get('author_site');
+		return escape($this->get('author_site'), false);
 	}
 	function getCommentCount()
 	{

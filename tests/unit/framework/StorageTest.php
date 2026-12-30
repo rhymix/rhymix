@@ -394,6 +394,20 @@ class StorageTest extends \Codeception\Test\Unit
 		$this->assertTrue(file_exists($sourcedir . '/foo'));
 	}
 
+	public function testDeleteFilesInDirectory()
+	{
+		$sourcedir = \RX_BASEDIR . 'tests/_output/sourcedir';
+		mkdir($sourcedir);
+		mkdir($sourcedir . '/subdir');
+		file_put_contents($sourcedir . '/file1', 'foo');
+		file_put_contents($sourcedir . '/subdir/file2', 'bar');
+
+		$this->assertTrue(Rhymix\Framework\Storage::deleteFilesInDirectory($sourcedir));
+		$this->assertFalse(file_exists($sourcedir . '/file1'));
+		$this->assertTrue(file_exists($sourcedir . '/subdir/file2'));
+		$this->assertTrue(file_exists($sourcedir . '/subdir'));
+	}
+
 	public function testRecommendUmask()
 	{
 		$umask = Rhymix\Framework\Storage::recommendUmask();

@@ -111,12 +111,14 @@ class Security
 	{
 		if(is_string($var))
 		{
-			if(strncmp('$user_lang->', $var, 12) !== 0)
+			if (preg_match('/^\$user_lang->userLang[0-9]+$/', $var))
 			{
-				$var = escape($var, false);
+				return $var;
 			}
-
-			return $var;
+			else
+			{
+				return escape($var, false);
+			}
 		}
 
 		if(!count($name) || (!is_array($var) && !is_object($var)))

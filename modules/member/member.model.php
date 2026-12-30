@@ -424,7 +424,7 @@ class MemberModel extends Member
 		}
 
 		$args = new stdClass();
-		$args->phone_number = $phone_number;
+		$args->phone_number = preg_replace('/[^0-9]/', '', $phone_number);
 		$args->phone_country = $phone_country;
 		$output = executeQuery('member.getMemberInfoByPhoneNumber', $args);
 		if(!$output->toBool()) return $output;
@@ -507,7 +507,7 @@ class MemberModel extends Member
 			$info->group_list = self::getMemberGroups($info->member_srl);
 			$info->is_site_admin = ModuleModel::isSiteAdmin($info) ? true : false;
 
-			$extra_vars = unserialize($info->extra_vars);
+			$extra_vars = safe_unserialize($info->extra_vars);
 			unset($info->extra_vars);
 			if($extra_vars)
 			{
@@ -594,7 +594,7 @@ class MemberModel extends Member
 	public static function getMemberSrlByPhoneNumber($phone_number, $phone_country = null)
 	{
 		$args = new stdClass();
-		$args->phone_number = $phone_number;
+		$args->phone_number = preg_replace('/[^0-9]/', '', $phone_number);
 		$args->phone_country = $phone_country;
 		$output = executeQueryArray('member.getMemberSrl', $args);
 		return count($output->data) ? array_first($output->data)->member_srl : null;
@@ -608,7 +608,18 @@ class MemberModel extends Member
 		$args = new stdClass();
 		$args->nick_name = $nick_name;
 		$output = executeQuery('member.getMemberSrl', $args);
-		return $output->data->member_srl ?? null;
+		if (is_object($output->data))
+		{
+			return $output->data->member_srl;
+		}
+		elseif (is_array($output->data))
+		{
+			return array_map(function($item) { return $item->member_srl; }, $output->data);
+		}
+		else
+		{
+			return null;
+		}
 	}
 
 	/**
@@ -833,7 +844,7 @@ class MemberModel extends Member
 					}
 					elseif (preg_match('/^a:\d+:\{i:/', $join_form->default_value))
 					{
-						$join_form->options = unserialize($join_form->default_value);
+						$join_form->options = safe_unserialize($join_form->default_value);
 						$join_form->default_value = '';
 					}
 				}
@@ -978,7 +989,7 @@ class MemberModel extends Member
 			}
 			elseif (preg_match('/^a:\d+:\{i:/', $join_form->default_value))
 			{
-				$join_form->options = unserialize($join_form->default_value);
+				$join_form->options = safe_unserialize($join_form->default_value);
 				$join_form->default_value = '';
 			}
 		}
@@ -1151,8 +1162,9 @@ class MemberModel extends Member
 			}
 		}
 
+		// Encode special characters in the nickname (except single quotes, which are commonly used in names).
 		$output = new BaseObject();
-		$output->add('nick_name', $nick_name);
+		$output->add('nick_name', htmlspecialchars($nick_name, ENT_COMPAT, 'UTF-8'));
 		return $output;
 	}
 

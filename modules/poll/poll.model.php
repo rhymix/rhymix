@@ -23,7 +23,7 @@ class PollModel extends Poll
 		$args->poll_srl = intval($poll_srl);
 		$logged_info = Context::get('logged_info');
 
-		if(!$args->poll_srl || $args->poll_srl === 0) return $this->setError("poll_no_poll_srl");
+		if(!$args->poll_srl || $args->poll_srl === 0) return new BaseObject(-1, "poll_no_poll_srl");
 
 		// Get the information related to the survey
 		$columnList = array('poll_count', 'stop_date', 'poll_type', 'member_srl', 'upload_target_srl');
@@ -31,11 +31,11 @@ class PollModel extends Poll
 		$poll_member_srl = $output->data->member_srl;
 		if (!$output->data)
 		{
-			return $this->setError("poll_no_poll_or_deleted_poll");
+			return new BaseObject(-1, "poll_no_poll_or_deleted_poll");
 		}
 		if (!self::isPollAccessible($output->data->upload_target_srl))
 		{
-			return $this->setError("msg_not_permitted");
+			return new BaseObject(-1, "msg_not_permitted");
 		}
 
 		$poll = new stdClass;
@@ -50,7 +50,7 @@ class PollModel extends Poll
 		$poll->stop_date = zdate($output->data->stop_date, "Y-m-d");
 		$columnList = array('poll_index_srl', 'title', 'checkcount', 'poll_count');
 		$output = executeQueryArray('poll.getPollTitle', $args, $columnList);
-		if(!$output->data) return;
+		if(!$output->data) return new BaseObject(-1, "poll_no_poll_or_deleted_poll");
 
 		$poll->poll = array();
 		foreach($output->data as $key => $val)
@@ -100,10 +100,12 @@ class PollModel extends Poll
 	public function getPollitemInfo()
 	{
 		$args = new stdClass;
-		$poll_srl = Context::get('poll_srl');
+		$poll_srl = intval(Context::get('poll_srl'));
 		$poll_item = intval(Context::get('poll_item'));
-
-		if(!$poll_srl || $poll_srl=='') return $this->setError("poll_no_poll_srl");
+		if (!$poll_srl)
+		{
+			return new BaseObject(-1, "poll_no_poll_srl");
+		}
 
 		$args->poll_srl = $poll_srl;
 		$args->poll_item_srl = $poll_item;
@@ -113,11 +115,11 @@ class PollModel extends Poll
 		$output = executeQuery('poll.getPoll', $args, $columnList);
 		if (!$output->data)
 		{
-			return $this->setError("poll_no_poll_or_deleted_poll");
+			return new BaseObject(-1, "poll_no_poll_or_deleted_poll");
 		}
 		if (!self::isPollAccessible($output->data->upload_target_srl))
 		{
-			return $this->setError("msg_not_permitted");
+			return new BaseObject(-1, "msg_not_permitted");
 		}
 
 		$type = $output->data->poll_type;
@@ -135,44 +137,39 @@ class PollModel extends Poll
 			$output = executeQueryArray('poll.getMemberbyPollitem', $pollvar);
 			$output_item = executeQuery('poll.getPollItem', $args);
 			$poll->title = $output_item->data->title;
-
-			$oMemberModel = getModel('member');
 			$poll->member = array();
 
+			$logged_info = Context::get('logged_info');
 			$count = 0;
 
 			foreach($output->data as $key=>$value)
 			{
-				$count++;
-				$vars = $oMemberModel->getMemberInfoByMemberSrl($value->member_srl);
-
 				if(!$value->member_srl)
 				{
-					if(Context::get('logged_info')->is_admin === "Y")
+					$entry = new stdClass();
+					$entry->member_srl = 0;
+					$entry->nick_name = lang("anonymous");
+					if ($logged_info->is_admin === 'Y')
 					{
-						$ip = md5($value->ip_address);
-						$poll->member[$ip] = new stdClass();
-						$poll->member[$ip]->member_srl = 0;
-						$poll->member[$ip]->nick_name = lang("anonymous") . ' IP: ' . $value->ip_address;
-						$poll->member[$ip]->profile_image = "";
+						$entry->nick_name .= ' IP: ' . $value->ip_address;
 					}
-					else
-					{
-						$ip = md5($value->ip_address);
-						$poll->member[$ip] = new stdClass();
-						$poll->member[$ip]->member_srl = 0;
-						$poll->member[$ip]->nick_name = lang("anonymous");
-						$poll->member[$ip]->profile_image = "";
-					}
+					$entry->profile_image = "";
 				}
 				else
 				{
-					$poll->member[$vars->member_srl] = new stdClass();
-					$poll->member[$vars->member_srl]->member_srl = $vars->member_srl;
-					$poll->member[$vars->member_srl]->nick_name = $vars->nick_name;
-					if($vars->profile_image->file!='') $poll->member[$vars->member_srl]->profile_image = $vars->profile_image->file;
-					else $poll->member[$vars->member_srl]->profile_image = "";
+					$vars = MemberModel::getMemberInfoByMemberSrl($value->member_srl);
+					$entry = new stdClass();
+					$entry->member_srl = $vars->member_srl;
+					$entry->nick_name = $vars->nick_name;
+					$entry->profile_image = "";
+					if ($vars->profile_image->file !== '')
+					{
+						$entry->profile_image = $vars->profile_image->file;
+					}
 				}
+
+				$poll->member[] = $entry;
+				$count++;
 			}
 
 			$poll->count = $count;
@@ -190,7 +187,7 @@ class PollModel extends Poll
 	public function getPollstatus()
 	{
 		$poll_srl = Context::get('poll_srl');
-		if(!$poll_srl || $poll_srl=='') return $this->setError("poll_no_poll_srl");
+		if(!$poll_srl || $poll_srl=='') return new BaseObject(-1, "poll_no_poll_srl");
 
 		if($this->isPolled($poll_srl)) $is_polled = 1;
 		else $is_polled = 0;
@@ -252,11 +249,11 @@ class PollModel extends Poll
 	public function getPollHtml($poll_srl, $style = '', $skin = 'default')
 	{
 		$args = new stdClass;
-		$args->poll_srl = $poll_srl;
+		$args->poll_srl = intval($poll_srl);
 		// Get the information related to the survey
 		$columnList = array('poll_count', 'stop_date');
 		$output = executeQuery('poll.getPoll', $args, $columnList);
-		if(!$output->data) return '';
+		if(!$output->data) return new BaseObject(-1, "poll_no_poll_or_deleted_poll");
 
 		$poll = new stdClass;
 		$poll->style = preg_replace('/[^a-zA-Z0-9_-]/', '', $style);
@@ -266,7 +263,7 @@ class PollModel extends Poll
 
 		$columnList = array('poll_index_srl', 'title', 'checkcount', 'poll_count');
 		$output = executeQuery('poll.getPollTitle', $args, $columnList);
-		if(!$output->data) return;
+		if(!$output->data) return new BaseObject(-1, "poll_no_poll_or_deleted_poll");
 		if(!is_array($output->data)) $output->data = array($output->data);
 
 		$poll->poll = array();
@@ -312,7 +309,7 @@ class PollModel extends Poll
 	public function getPollResultHtml($poll_srl, $skin = 'default')
 	{
 		$args = new stdClass;
-		$args->poll_srl = $poll_srl;
+		$args->poll_srl = intval($poll_srl);
 		// Get the information related to the survey
 		$output = executeQuery('poll.getPoll', $args);
 		if(!$output->data) return '';
@@ -324,7 +321,7 @@ class PollModel extends Poll
 
 		$columnList = array('poll_index_srl', 'title', 'checkcount', 'poll_count');
 		$output = executeQuery('poll.getPollTitle', $args, $columnList);
-		if(!$output->data) return;
+		if(!$output->data) return '';
 		if(!is_array($output->data)) $output->data = array($output->data);
 
 		$poll->poll = array();
@@ -372,13 +369,21 @@ class PollModel extends Poll
 		$oModuleModel = getModel('module');
 		$skin_info = $oModuleModel->loadSkinInfo($this->module_path, $skin);
 
+		$colorset_list = [];
 		for($i=0;$i<count($skin_info->colorset);$i++)
 		{
 			$colorset = sprintf('%s|@|%s', $skin_info->colorset[$i]->name, $skin_info->colorset[$i]->title);
 			$colorset_list[] = $colorset;
 		}
 
-		if(count($colorset_list)) $colorsets = implode("\n", $colorset_list);
+		if(count($colorset_list))
+		{
+			$colorsets = implode("\n", $colorset_list);
+		}
+		else
+		{
+			$colorsets = '';
+		}
 		$this->add('colorset_list', $colorsets);
 	}
 }

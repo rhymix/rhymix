@@ -3,28 +3,28 @@
 	var uploaded_fileinfo = {};
 	<!--@if($uploaded_fileinfo && $uploaded_fileinfo->error == 0)-->
 	uploaded_fileinfo.error = 0;
-	uploaded_fileinfo.file_srl = {$uploaded_fileinfo->get('file_srl')};
-	uploaded_fileinfo.file_size = {$uploaded_fileinfo->get('file_size')};
-	uploaded_fileinfo.sid = '{$uploaded_fileinfo->get('sid')}';
-	uploaded_fileinfo.direct_download = '{$uploaded_fileinfo->get('direct_download')}';
-	uploaded_fileinfo.source_filename = '{$uploaded_fileinfo->get('source_filename')}';
-	uploaded_fileinfo.upload_target_srl = '{$uploaded_fileinfo->get('upload_target_srl')}';
+	uploaded_fileinfo.file_srl = {json_encode($uploaded_fileinfo->get('file_srl'))};
+	uploaded_fileinfo.file_size = {json_encode($uploaded_fileinfo->get('file_size'))};
+	uploaded_fileinfo.sid = {json_encode($uploaded_fileinfo->get('sid'))};
+	uploaded_fileinfo.direct_download = {json_encode($uploaded_fileinfo->get('direct_download'))};
+	uploaded_fileinfo.source_filename = {json_encode($uploaded_fileinfo->get('source_filename'))};
+	uploaded_fileinfo.upload_target_srl = {json_encode($uploaded_fileinfo->get('upload_target_srl'))};
 	<!--@if($uploaded_fileinfo->get('direct_download') === 'Y')-->
-	uploaded_fileinfo.download_url = '{FileModel::getDirectFileUrl($uploaded_fileinfo->get("uploaded_filename"))}';
+	uploaded_fileinfo.download_url = {json_encode(FileModel::getDirectFileUrl($uploaded_fileinfo->get("uploaded_filename")))};
 	<!--@else-->
-	uploaded_fileinfo.download_url = '{FileModel::getDownloadUrl($uploaded_fileinfo->get("file_srl"), $uploaded_fileinfo->get("sid"), 0, $uploaded_fileinfo->get("source_filename"))}';
+	uploaded_fileinfo.download_url = {json_encode(FileModel::getDownloadUrl($uploaded_fileinfo->get("file_srl"), $uploaded_fileinfo->get("sid"), 0, $uploaded_fileinfo->get("source_filename")))};
 	<!--@end-->
 	uploaded_fileinfo.uploaded_filename = uploaded_fileinfo.download_url;
-	uploaded_fileinfo.thumbnail_filename = '{$uploaded_fileinfo->get("thumbnail_filename")}';
-	uploaded_fileinfo.original_type = '{$uploaded_fileinfo->get("original_type")}';
+	uploaded_fileinfo.thumbnail_filename = {json_encode($uploaded_fileinfo->get("thumbnail_filename") ?? '')};
+	uploaded_fileinfo.original_type = {json_encode($uploaded_fileinfo->get("original_type") ?? '')};
 	<!--@else-->
 	uploaded_fileinfo.error = -1;
-	uploaded_fileinfo.message = '{$uploaded_fileinfo->message}';
+	uploaded_fileinfo.message = {json_encode($uploaded_fileinfo->message)};
 	<!--@end-->
 
 	<!--@if($callback)-->
 		try{
-			parent[{$callback}](uploaded_fileinfo);
+			parent[{json_encode($callback)}](uploaded_fileinfo);
 		}catch(e){
 
 		}

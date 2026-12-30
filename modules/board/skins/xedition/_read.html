@@ -100,7 +100,7 @@
 			</ul>
 		</div>
 		<div class="tns">
-			{@ $tag_list = $oDocument->get('tag_list') }
+			{@ $tag_list = $oDocument->isAccessible() ? ($oDocument->get('tag_list') ?: []) : [] }
 			<span class="tags" cond="$tag_list">
 				<i class="xi-tags"></i>
 				<!--@foreach($tag_list as $tag)-->

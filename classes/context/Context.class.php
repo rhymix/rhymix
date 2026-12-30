@@ -132,6 +132,7 @@ class Context
 		'_rx_ajax_compat' => true,
 		'_rx_ajax_form' => true,
 		'_rx_csrf_token' => true,
+		'_rx_response_content_type' => true,
 	);
 
 	/**
@@ -245,12 +246,12 @@ class Context
 			$site_module_info->domain = Rhymix\Framework\URL::getCurrentDomain();
 			$site_module_info->security = RX_SSL ? 'always' : 'none';
 			$site_module_info->settings = new stdClass;
-			$site_module_info->is_default_replaced = true;
+			$site_module_info->is_default_replaced = 'Y';
 			self::set('site_module_info', $site_module_info);
 		}
 
 		// Redirect to SSL if the current domain requires SSL.
-		if (!RX_SSL && PHP_SAPI !== 'cli' && $site_module_info->security !== 'none' && !$site_module_info->is_default_replaced)
+		if (!RX_SSL && PHP_SAPI !== 'cli' && $site_module_info->security !== 'none' && !toBool($site_module_info->is_default_replaced ?? 'N'))
 		{
 			$url = self::getDefaultUrl($site_module_info, true) . RX_REQUEST_URL;
 			self::redirect($url, 301);
@@ -266,7 +267,7 @@ class Context
 		{
 			$lang_type = $site_module_info->settings->language;
 		}
-		elseif ($lang_type = self::get('l'))
+		elseif ($lang_type = strval(self::get('l')))
 		{
 			if($_COOKIE['lang_type'] !== $lang_type)
 			{
@@ -1144,7 +1145,7 @@ class Context
 		self::$_instance->response_method = isset($methods[$method]) ? $method : 'HTML';
 		if ($content_type)
 		{
-			self::$_instance->response_content_type = $content_type;
+			self::$_instance->_rx_response_content_type = $content_type;
 		}
 	}
 
@@ -1563,6 +1564,7 @@ class Context
 					$val = strtr($val, array('&amp;' => '&'));
 				}
 			}
+			self::_recursiveCheckVar($val);
 			return $val;
 		}
 	}
@@ -1723,7 +1725,7 @@ class Context
 	{
 		$js_callback_func = isset($_GET['xe_js_callback']) ? $_GET['xe_js_callback'] : ($_POST['xe_js_callback'] ?? null);
 
-		if(!preg_match('/^[a-z0-9\.]+$/i', $js_callback_func))
+		if(isset($js_callback_func) && (!is_string($js_callback_func) || !preg_match('/^[a-z0-9\.]+$/i', $js_callback_func)))
 		{
 			$js_callback_func = null;
 			unset($_GET['xe_js_callback']);

@@ -175,7 +175,7 @@ class MemberController extends Member
 		{
 			throw new Rhymix\Framework\Exceptions\TargetNotFound;
 		}
-		if (!$oDocument->isAccessible())
+		if (!$oDocument->isAccessible(true))
 		{
 			throw new Rhymix\Framework\Exception('msg_is_secret');
 		}
@@ -831,6 +831,7 @@ class MemberController extends Member
 		if (isset($args->user_name))
 		{
 			$args->user_name = utf8_normalize_spaces(utf8_clean(html_entity_decode($args->user_name)));
+			$args->user_name = htmlspecialchars($args->user_name, ENT_COMPAT, 'UTF-8');
 		}
 		if (isset($args->nick_name))
 		{
@@ -871,26 +872,29 @@ class MemberController extends Member
 
 		// insert ProfileImage, ImageName, ImageMark
 		$profile_image = Context::get('profile_image');
-		if(isset($profile_image['tmp_name']) && is_uploaded_file($profile_image['tmp_name']))
+		if ($config->profile_image === 'Y' && isset($profile_image['tmp_name']) && is_uploaded_file($profile_image['tmp_name']))
 		{
 			$this->insertProfileImage($args->member_srl, $profile_image['tmp_name']);
 		}
 
 		$image_mark = Context::get('image_mark');
-		if(isset($image_mark['tmp_name']) && is_uploaded_file($image_mark['tmp_name']))
+		if($config->image_mark === 'Y' && isset($image_mark['tmp_name']) && is_uploaded_file($image_mark['tmp_name']))
 		{
 			$this->insertImageMark($args->member_srl, $image_mark['tmp_name']);
 		}
 
 		$image_name = Context::get('image_name');
-		if(isset($image_name['tmp_name']) && is_uploaded_file($image_name['tmp_name']))
+		if($config->image_name === 'Y' && isset($image_name['tmp_name']) && is_uploaded_file($image_name['tmp_name']))
 		{
 			$this->insertImageName($args->member_srl, $image_name['tmp_name']);
 		}
 
 		// Save Signature
-		$signature = Context::get('signature');
-		$this->putSignature($args->member_srl, $signature);
+		if ($config->signature === 'Y')
+		{
+			$signature = strval(Context::get('signature'));
+			$this->putSignature($args->member_srl, $signature);
+		}
 
 		// Log-in
 		if ($config->enable_confirm != 'Y')
@@ -1113,7 +1117,7 @@ class MemberController extends Member
 
 		// Get existing extra vars
 		$output = executeQuery('member.getMemberInfoByMemberSrl', ['member_srl' => $args->member_srl], ['extra_vars']);
-		$extra_vars = ($output->data && $output->data->extra_vars) ? unserialize($output->data->extra_vars) : new stdClass;
+		$extra_vars = ($output->data && $output->data->extra_vars) ? safe_unserialize($output->data->extra_vars) : new stdClass;
 		foreach(self::NOUSE_EXTRA_VARS as $key)
 		{
 			unset($extra_vars->$key);
@@ -1142,6 +1146,7 @@ class MemberController extends Member
 		if (isset($args->user_name))
 		{
 			$args->user_name = utf8_normalize_spaces(utf8_clean(html_entity_decode($args->user_name)));
+			$args->user_name = htmlspecialchars($args->user_name, ENT_COMPAT, 'UTF-8');
 		}
 		if (isset($args->nick_name))
 		{
@@ -1171,34 +1176,40 @@ class MemberController extends Member
 			}
 		}
 
+		// Prevent password change through this action
+		unset($args->password);
+
 		// Execute insert or update depending on the value of member_srl
 		$output = $this->updateMember($args);
 		if(!$output->toBool()) return $output;
 
 		$profile_image = Context::get('profile_image');
-		if (isset($profile_image['tmp_name']) && is_uploaded_file($profile_image['tmp_name']))
+		if ($config->profile_image === 'Y' && isset($profile_image['tmp_name']) && is_uploaded_file($profile_image['tmp_name']))
 		{
 			$this->insertProfileImage($args->member_srl, $profile_image['tmp_name']);
 		}
 
 		$image_mark = Context::get('image_mark');
-		if (isset($image_mark['tmp_name']) && is_uploaded_file($image_mark['tmp_name']))
+		if ($config->image_mark === 'Y' && isset($image_mark['tmp_name']) && is_uploaded_file($image_mark['tmp_name']))
 		{
 			$this->insertImageMark($args->member_srl, $image_mark['tmp_name']);
 		}
 
 		$image_name = Context::get('image_name');
-		if (isset($image_name['tmp_name']) && is_uploaded_file($image_name['tmp_name']))
+		if ($config->image_name === 'Y' && isset($image_name['tmp_name']) && is_uploaded_file($image_name['tmp_name']))
 		{
 			$this->insertImageName($args->member_srl, $image_name['tmp_name']);
 		}
 
 		// Save Signature
-		$signature = Context::get('signature');
-		$this->putSignature($args->member_srl, $signature);
-		if($config->member_allow_fileupload === 'Y')
+		if ($config->signature === 'Y')
 		{
-			getController('file')->setFilesValid($args->member_srl, 'sig');
+			$signature = strval(Context::get('signature'));
+			$this->putSignature($args->member_srl, $signature);
+			if ($config->member_allow_fileupload === 'Y')
+			{
+				getController('file')->setFilesValid($args->member_srl, 'sig');
+			}
 		}
 
 		// Get user_id information
@@ -1299,49 +1310,62 @@ class MemberController extends Member
 	 */
 	public function procMemberResetPassword()
 	{
-		$config = MemberModel::getMemberConfig();
-		$vars = Context::getRequestVars();
 		if ($this->user->member_srl)
 		{
 			throw new Rhymix\Framework\Exception('already_logged');
 		}
 
-		// Check auth_key
-		if (empty($vars->auth_key))
+		$auth_key = $this->request->get('auth_key', 'string');
+		if (!$auth_key)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
 		}
 
-		$output = executeQuery('member.getAuthMail', ['auth_key' => $vars->auth_key]);
-		if(!$output->toBool() || $output->data->auth_key !== $vars->auth_key)
+		$password1 = $this->request->get('password1', 'string');
+		$password2 = $this->request->get('password2', 'string');
+		if ($password1 === '' || $password2 === '')
 		{
-			executeQuery('member.deleteAuthMail', ['auth_key' => $vars->auth_key]);
+			throw new Rhymix\Framework\Exception('null_password');
+		}
+		if ($password1 !== $password2)
+		{
+			throw new Rhymix\Framework\Exception('invalid_password');
+		}
+
+		$output = executeQuery('member.getAuthMail', ['auth_key' => $auth_key]);
+		if(!$output->toBool() || $output->data->auth_key !== $auth_key)
+		{
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 			throw new Rhymix\Framework\Exception('msg_invalid_auth_key');
 		}
 
 		$member_srl = $output->data->member_srl;
 		if (!$member_srl || $output->data->auth_type !== 'password_v2')
 		{
-			executeQuery('member.deleteAuthMail', ['auth_key' => $vars->auth_key]);
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 			throw new Rhymix\Framework\Exception('msg_invalid_auth_key');
 		}
 
+		$config = MemberModel::getMemberConfig();
 		$expires = (intval($config->authmail_expires) * intval($config->authmail_expires_unit)) ?: 86400;
 		if(ztime($output->data->regdate) < time() - $expires)
 		{
-			executeQuery('member.deleteAuthMail', ['auth_key' => $vars->auth_key]);
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 			throw new Rhymix\Framework\Exception('msg_expired_auth_key');
 		}
 
 		// Update the password
 		$args = new stdClass;
 		$args->member_srl = $member_srl;
-		$args->password = trim($vars->password1);
+		$args->password = $password1;
 		$output = $this->updateMemberPassword($args);
 		if (!$output->toBool())
 		{
 			return $output;
 		}
+
+		// Delete the current auth key.
+		executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 
 		// Log out all other sessions.
 		if ($config->password_change_invalidate_other_sessions === 'Y')
@@ -1499,7 +1523,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			FileHandler::moveFile($temp_filename, $target_filename);
 		}
 		else
@@ -1514,7 +1538,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			@copy($target_file, $target_filename);
 		}
 
@@ -1601,7 +1625,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			FileHandler::moveFile($temp_filename, $target_filename);
 		}
 		else
@@ -1616,7 +1640,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			@copy($target_file, $target_filename);
 
 		}
@@ -1754,7 +1778,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			FileHandler::moveFile($temp_filename, $target_filename);
 		}
 		else
@@ -1769,7 +1793,7 @@ class MemberController extends Member
 				)));
 			}
 
-			FileHandler::removeFilesInDir($target_path);
+			Rhymix\Framework\Storage::deleteFilesInDirectory(\RX_BASEDIR . $target_path);
 			@copy($target_file, $target_filename);
 		}
 
@@ -1980,8 +2004,6 @@ class MemberController extends Member
 	 */
 	function procMemberAuthAccount()
 	{
-		$config = MemberModel::getMemberConfig();
-
 		// Test user_id and authkey
 		$member_srl = $this->request->get('member_srl', 'int');
 		$auth_key = $this->request->get('auth_key', 'string');
@@ -2004,10 +2026,11 @@ class MemberController extends Member
 		$output = executeQuery('member.getAuthMail', ['auth_key' => $auth_key]);
 		if(!$output->data || $output->data->auth_key !== $auth_key || $output->data->member_srl != $member_srl)
 		{
-			executeQuery('member.deleteAuthMail', ['member_srl' => $member_srl]);
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 			throw new Rhymix\Framework\Exception('msg_invalid_auth_key');
 		}
 
+		$config = MemberModel::getMemberConfig();
 		$expires = (intval($config->authmail_expires) * intval($config->authmail_expires_unit)) ?: 86400;
 		if(ztime($output->data->regdate) < time() - $expires)
 		{
@@ -2015,9 +2038,16 @@ class MemberController extends Member
 			throw new Rhymix\Framework\Exception('msg_expired_auth_key');
 		}
 
+		// Check password reset method
+		$password_reset_method = $output->data->auth_type === 'password_v2' ? 2 : 1;
+		if (!in_array($output->data->auth_type, ['signup', 'password_v1', 'password_v2']))
+		{
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
+			throw new Rhymix\Framework\Exception('msg_expired_auth_key');
+		}
+
 		// Back up the value of $output->data->is_register
 		$is_register = $output->data->is_register;
-		$password_reset_method = $output->data->auth_type === 'password_v2' ? 2 : 1;
 
 		// If credentials are correct, change the password to a new one
 		if($is_register === 'Y')
@@ -2774,7 +2804,7 @@ class MemberController extends Member
 		}
 
 		// Do not allow login as admin if not in allowed IP list
-		if($member_info->is_admin === 'Y' && in_array($this->act, ['procMemberLogin', 'procMemberRegisterDevice']))
+		if($member_info->is_admin === 'Y' && in_array($this->act, ['procMemberLogin', 'procMemberRegisterDevice', 'procMemberLoginWithDevice']))
 		{
 			$oMemberAdminModel = getAdminModel('member');
 			if(!$oMemberAdminModel->getMemberAdminIPCheck())
@@ -3134,9 +3164,13 @@ class MemberController extends Member
 			{
 				return new BaseObject(-1, 'msg_invalid_phone_country');
 			}
-			if ($args->phone_country === 'KOR' && !Rhymix\Framework\Korea::isValidPhoneNumber($args->phone_number))
+			if ($args->phone_country === 'KOR')
 			{
-				return new BaseObject(-1, 'msg_invalid_phone_number');
+				if (!Rhymix\Framework\Korea::isValidPhoneNumber($args->phone_number))
+				{
+					return new BaseObject(-1, 'msg_invalid_phone_number');
+				}
+				$args->phone_number = preg_replace('/[^0-9]/', '', Rhymix\Framework\Korea::formatPhoneNumber($args->phone_number));
 			}
 		}
 		else
@@ -3391,9 +3425,13 @@ class MemberController extends Member
 			{
 				return new BaseObject(-1, 'msg_invalid_phone_country');
 			}
-			if ($args->phone_country === 'KOR' && !Rhymix\Framework\Korea::isValidPhoneNumber($args->phone_number))
+			if ($args->phone_country === 'KOR')
 			{
-				return new BaseObject(-1, 'msg_invalid_phone_number');
+				if (!Rhymix\Framework\Korea::isValidPhoneNumber($args->phone_number))
+				{
+					return new BaseObject(-1, 'msg_invalid_phone_number');
+				}
+				$args->phone_number = preg_replace('/[^0-9]/', '', Rhymix\Framework\Korea::formatPhoneNumber($args->phone_number));
 			}
 		}
 		else
@@ -3459,7 +3497,7 @@ class MemberController extends Member
 		if ($config->allow_duplicate_nickname !== 'Y')
 		{
 			$test_member_srl = MemberModel::getMemberSrlByNickName($args->nick_name);
-			if($test_member_srl && $args->member_srl != $test_member_srl)
+			if($test_member_srl && (is_array($test_member_srl) || $args->member_srl != $test_member_srl))
 			{
 				return new BaseObject(-1, 'msg_exists_nick_name');
 			}
@@ -3596,7 +3634,7 @@ class MemberController extends Member
 			return $output;
 		}
 
-		$extra_vars = $output->data->extra_vars ? unserialize($output->data->extra_vars) : new stdClass;
+		$extra_vars = $output->data->extra_vars ? safe_unserialize($output->data->extra_vars) : new stdClass;
 		foreach ($values as $key => $val)
 		{
 			$extra_vars->{$key} = $val;
@@ -3740,7 +3778,7 @@ class MemberController extends Member
 		foreach ($dirs as $dir)
 		{
 			$member_dir = $dir . '/' . getNumberingPath($member_srl);
-			Rhymix\Framework\Storage::deleteDirectory($member_dir, false);
+			Rhymix\Framework\Storage::deleteFilesInDirectory($member_dir);
 			Rhymix\Framework\Storage::deleteEmptyDirectory($member_dir, true);
 		}
 
@@ -3880,10 +3918,18 @@ class MemberController extends Member
 		$args->member_srl = $member_srl;
 		$args->auth_key = $auth_key;
 		$output = executeQuery('member.getAuthMail', $args);
-		if(!$output->toBool() || $output->data->auth_key != $auth_key)
+		if(!$output->toBool() || $output->data->auth_key !== $auth_key || $output->data->auth_type !== 'change_email')
 		{
-			if(strlen($output->data->auth_key) !== strlen($auth_key)) executeQuery('member.deleteAuthChangeEmailAddress', $args);
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
 			throw new Rhymix\Framework\Exception('msg_invalid_modify_email_auth_key');
+		}
+
+		$config = MemberModel::getMemberConfig();
+		$expires = (intval($config->authmail_expires) * intval($config->authmail_expires_unit)) ?: 86400;
+		if(ztime($output->data->regdate) < time() - $expires)
+		{
+			executeQuery('member.deleteAuthMail', ['auth_key' => $auth_key]);
+			throw new Rhymix\Framework\Exception('msg_expired_auth_key');
 		}
 
 		$newEmail = $output->data->user_id;
@@ -3948,7 +3994,8 @@ class MemberController extends Member
 			return new BaseObject(-1, 'msg_invalid_phone_number');
 		}
 
-		$is_special = ($config->special_phone_number && $config->special_phone_number === preg_replace('/[^0-9]/', '', $phone_number));
+		$phone_number = preg_replace('/[^0-9]/', '', $phone_number);
+		$is_special = ($config->special_phone_number && $config->special_phone_number === $phone_number);
 
 		// Check if SMS has already been sent
 		if (!$is_special)
@@ -4518,7 +4565,7 @@ class MemberController extends Member
 			{
 				return new BaseObject(-1, 'verify_by_sms_incomplete');
 			}
-			if ($args->phone_number !== $_SESSION['verify_by_sms']['number'])
+			if (preg_replace('/[^0-9]/', '', $args->phone_number) !== $_SESSION['verify_by_sms']['number'])
 			{
 				return new BaseObject(-1, 'verify_by_sms_incomplete');
 			}
@@ -4571,7 +4618,7 @@ class MemberController extends Member
 		$member_srl = intval($member_srl);
 		Rhymix\Framework\Cache::delete("member:member_info:$member_srl");
 		Rhymix\Framework\Cache::delete("member:member_groups:$member_srl");
-		Rhymix\Framework\Cache::delete("site_and_module:accessible_modules:$member_srl");
+		Rhymix\Framework\Cache::delete("site_and_module:accessible_modules2:$member_srl");
 		unset($GLOBALS['__member_info__'][$member_srl]);
 		unset($GLOBALS['__member_groups__'][$member_srl]);
 		unset($GLOBALS['__member_info__']['profile_image'][$member_srl]);

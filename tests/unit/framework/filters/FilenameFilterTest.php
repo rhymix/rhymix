@@ -39,6 +39,8 @@ class FilenameFilterTest extends \Codeception\Test\Unit
 			// Overlong filenames
 			str_repeat('f', 200) . '.' . str_repeat('b', 30) => str_repeat('f', 111) . '.' . str_repeat('b', 15),
 			str_repeat('한글', 100) . '.hwp' => str_repeat('한글', 61) . '한.hwp',
+			str_repeat('f', 121) . '.php5x.png' => str_repeat('f', 121) . '.p.png',
+			str_repeat('f', 119) . '.php5x.png' => str_repeat('f', 119) . '.png',
 
 		);
 

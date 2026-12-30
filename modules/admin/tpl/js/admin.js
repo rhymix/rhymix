@@ -9,7 +9,10 @@ jQuery(function($){
 			var target = $this.attr('href');
 			$this.attr('data-toggle', target);
 		}
-		var $target = $($this.attr('data-toggle'));
+		if ($this.parents('.rhymix_content').length) {
+			return false;
+		}
+		var $target = $(document).find($this.attr('data-toggle'));
 		var focusable = 'a,input,button,textarea,select';
 		$target.toggle();
 		if($target.is(':visible') && !$target.find(focusable).length){
@@ -28,7 +31,11 @@ jQuery(function($){
 			var target = $this.attr('href');
 			$this.attr('data-show', target);
 		}
-		$($this.attr('data-show')).show().attr('tabindex','0').focus();
+		if ($this.parents('.rhymix_content').length) {
+			return false;
+		}
+		var $target = $(document).find($this.attr('data-show'));
+		$target.show().attr('tabindex','0').focus();
 		return false;
 	});
 // TARGET hide
@@ -38,7 +45,11 @@ jQuery(function($){
 			var target = $this.attr('href');
 			$this.attr('data-hide', target);
 		}
-		$($this.attr('data-hide')).hide();
+		if ($this.parents('.rhymix_content').length) {
+			return false;
+		}
+		var $target = $(document).find($this.attr('data-hide'));
+		$target.hide();
 		$this.focus();
 		return false;
 	});
@@ -493,7 +504,7 @@ jQuery(function($){
 			.not('.xe-content-toggler')
 			.addClass('xe-content-toggler')
 			.each(function(){
-				var $anchor = $(this); $layer = $($anchor.attr('href'));
+				var $anchor = $(this); $layer = $(document).find($anchor.attr('href'));
 
 				$layer.hide()
 					.not('.xe-toggling-content')
@@ -642,7 +653,7 @@ jQuery(function($){
 					var $this, $ul, val;
 
 					$this = $(this);
-					$ul   = $($this.attr('href')).find('>ul');
+					$ul   = $(document).find($this.attr('href')).find('>ul');
 					val   = $this.prev('input:text').val();
 
 					function on_complete(data) {
@@ -1154,7 +1165,7 @@ jQuery(function($){
 		zIndex:9998
 	});
 	//$($.find("body")).append($msgBox);
-	$($.find("body")).append($foggyLayer);
+	$(document).find("body").append($foggyLayer);
 
 	$.xeMsgBox._resizeFoggy = function(){
 		$foggyLayer.css({

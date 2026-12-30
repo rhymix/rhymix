@@ -34,6 +34,7 @@ function doDisplaySkinColorset(colorset)
 	params.selected_widget = jQuery('input[name=selected_widget]').val();
 	params.skin = skin;
 	params.colorset = colorset;
+	params.mid = current_mid;
 
 	var response_tags = ["error", "message", "colorset_list"];
 

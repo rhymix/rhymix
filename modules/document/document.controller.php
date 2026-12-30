@@ -24,7 +24,7 @@ class DocumentController extends Document
 	 */
 	function procDocumentVoteUp()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -79,7 +79,7 @@ class DocumentController extends Document
 
 	function procDocumentVoteUpCancel()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -151,7 +151,7 @@ class DocumentController extends Document
 	 */
 	function procDocumentVoteDown()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -206,7 +206,7 @@ class DocumentController extends Document
 
 	function procDocumentVoteDownCancel()
 	{
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -330,27 +330,28 @@ class DocumentController extends Document
 
 		if($point != 0)
 		{
-			$args = new stdClass();
-			$d_args = new stdClass();
-			$args->document_srl = $d_args->document_srl = $document_srl;
-			$d_args->member_srl = $this->user->member_srl;
 			if ($trigger_obj->update_target === 'voted_count')
 			{
-				$args->voted_count = $trigger_obj->after_point;
-				$output = executeQuery('document.updateVotedCount', $args);
+				$output = executeQuery('document.updateVotedCount', ['document_srl' => $document_srl, 'voted_count' => $trigger_obj->after_point]);
 			}
 			else
 			{
-				$args->blamed_count = $trigger_obj->after_point;
-				$output = executeQuery('document.updateBlamedCount', $args);
+				$output = executeQuery('document.updateBlamedCount', ['document_srl' => $document_srl, 'blamed_count' => $trigger_obj->after_point]);
 			}
-			$d_output = executeQuery('document.deleteDocumentVotedLog', $d_args);
-			if(!$d_output->toBool())
+			if(!$output->toBool())
 			{
 				$oDB->rollback();
-				return $d_output;
+				return $output;
+			}
+
+			$output = executeQuery('document.deleteDocumentVotedLog', $args);
+			if(!$output->toBool())
+			{
+				$oDB->rollback();
+				return $output;
 			}
 		}
+
 		// session reset
 		unset($_SESSION['voted_document'][$document_srl]);
 
@@ -385,7 +386,7 @@ class DocumentController extends Document
 			throw new Rhymix\Framework\Exceptions\MustLogin;
 		}
 
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -428,7 +429,7 @@ class DocumentController extends Document
 		}
 
 		// Check if the document exists and is accessible to the current user.
-		$document_srl = Context::get('target_srl');
+		$document_srl = (int)Context::get('target_srl');
 		if(!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -474,7 +475,7 @@ class DocumentController extends Document
 	 */
 	public function procDocumentDeleteTempSaved()
 	{
-		$document_srl = Context::get('document_srl');
+		$document_srl = (int)Context::get('document_srl');
 		if ($document_srl <= 0)
 		{
 		throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -689,6 +690,10 @@ class DocumentController extends Document
 		{
 			$obj->extra_vars = serialize($obj->extra_vars);
 		}
+		elseif (!str_starts_with($obj->extra_vars, 'O:8:"stdClass":'))
+		{
+			$obj->extra_vars = serialize(new stdClass);
+		}
 
 		// Remove the columns for automatic saving
 		unset($obj->_saved_doc_srl);
@@ -701,9 +706,9 @@ class DocumentController extends Document
 		if($logged_info->member_srl && !$manual_inserted && !$isRestore)
 		{
 			$obj->member_srl = $logged_info->member_srl;
-			$obj->user_id = htmlspecialchars_decode($logged_info->user_id);
-			$obj->user_name = htmlspecialchars_decode($logged_info->user_name);
-			$obj->nick_name = htmlspecialchars_decode($logged_info->nick_name);
+			$obj->user_id = $logged_info->user_id;
+			$obj->user_name = $logged_info->user_name;
+			$obj->nick_name = $logged_info->nick_name;
 			$obj->email_address = $logged_info->email_address ?? '';
 			$obj->homepage = $logged_info->homepage;
 		}
@@ -714,6 +719,12 @@ class DocumentController extends Document
 		}
 
 		// Set other defaults.
+		if(!isset($obj->is_notice)) $obj->is_notice = 'N';
+		if(($obj->title_bold ?? 'N') !== 'Y') $obj->title_bold = 'N';
+		if(($obj->title_color ?? 'N') === 'N') $obj->title_color = 'N';
+		if(($obj->notify_message ?? 'N') !== 'Y') $obj->notify_message = 'N';
+		if(($obj->allow_trackback ?? 'N') !== 'Y') $obj->allow_trackback = 'N';
+		$obj->title_color = preg_replace('/[^#0-9A-FN]/i', '', $obj->title_color);
 		$obj->uploaded_count = FileModel::getFilesCount($obj->document_srl, 'doc');
 		if (!$manual_inserted && !$isRestore)
 		{
@@ -1036,11 +1047,13 @@ class DocumentController extends Document
 			$obj->ipaddress = $source_obj->get('ipaddress');
 		}
 
+		// Set other defaults.
 		if(!isset($obj->is_notice)) $obj->is_notice = 'N';
 		if(($obj->title_bold ?? 'N') !== 'Y') $obj->title_bold = 'N';
 		if(($obj->title_color ?? 'N') === 'N') $obj->title_color = 'N';
 		if(($obj->notify_message ?? 'N') !== 'Y') $obj->notify_message = 'N';
 		if(($obj->allow_trackback ?? 'N') !== 'Y') $obj->allow_trackback = 'N';
+		$obj->title_color = preg_replace('/[^#0-9A-FN]/i', '', $obj->title_color);
 		$obj->uploaded_count = FileModel::getFilesCount($obj->document_srl, 'doc');
 
 		// Call a trigger (before)
@@ -1109,9 +1122,16 @@ class DocumentController extends Document
 		}
 
 		// Serialize the $extra_vars
-		if (isset($obj->extra_vars) && !is_string($obj->extra_vars))
+		if (isset($obj->extra_vars))
 		{
-			$obj->extra_vars = serialize($obj->extra_vars);
+			if (!is_string($obj->extra_vars))
+			{
+				$obj->extra_vars = serialize($obj->extra_vars);
+			}
+			elseif (!str_starts_with($obj->extra_vars, 'O:8:"stdClass":'))
+			{
+				$obj->extra_vars = null;
+			}
 		}
 
 		// Remove the columns for automatic saving
@@ -1425,7 +1445,8 @@ class DocumentController extends Document
 		$oDB->commit();
 
 		// Remove the thumbnail file
-		Rhymix\Framework\Storage::deleteDirectory(RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->document_srl, 3)));
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->document_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
 
 		$output->add('document_srl', $obj->document_srl);
 		$output->add('category_srl', $obj->category_srl);
@@ -1468,7 +1489,7 @@ class DocumentController extends Document
 		$update_args->update_nick_name = strval($logged_info->nick_name ?? $obj->nick_name);
 		$update_args->tags = $obj->tags;
 		$update_args->extra_vars = $obj->extra_vars;
-		$update_args->reason_update = $obj->reason_update ?? '';
+		$update_args->reason_update = !empty($obj->reason_update) ? escape($obj->reason_update, false) : '';
 		$update_args->is_admin = $obj->is_admin;
 		$update_output = executeQuery('document.insertDocumentUpdateLog', $update_args);
 
@@ -1557,7 +1578,9 @@ class DocumentController extends Document
 		$oDB->commit();
 
 		// Remove the thumbnail file
-		Rhymix\Framework\Storage::deleteDirectory(RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($document_srl, 3)));
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($document_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
+		Rhymix\Framework\Storage::deleteEmptyDirectory($thumbnail_path);
 
 		// Remove from cache
 		self::clearDocumentCache($document_srl);
@@ -1694,7 +1717,9 @@ class DocumentController extends Document
 		$oDB->commit();
 
 		// remove thumbnails
-		Rhymix\Framework\Storage::deleteDirectory(RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->document_srl, 3)));
+		$thumbnail_path = \RX_BASEDIR . sprintf('files/thumbnails/%s', getNumberingPath($obj->document_srl, 3));
+		Rhymix\Framework\Storage::deleteFilesInDirectory($thumbnail_path);
+		Rhymix\Framework\Storage::deleteEmptyDirectory($thumbnail_path);
 
 		// Clear cache
 		self::clearDocumentCache($oDocument->document_srl);
@@ -2399,6 +2424,7 @@ class DocumentController extends Document
 		}
 		else
 		{
+			$args->member_srl = 0;
 			$args->ipaddress = \RX_CLIENT_IP;
 		}
 		$output = executeQuery('document.getDocumentDeclaredLogInfo', $args);
@@ -2409,9 +2435,7 @@ class DocumentController extends Document
 		}
 
 		// Get current declared count
-		$args = new stdClass();
-		$args->document_srl = $document_srl;
-		$output = executeQuery('document.getDeclaredDocument', $args);
+		$output = executeQuery('document.getDeclaredDocument', ['document_srl' => $document_srl]);
 		$declared_count = ($output->data->declared_count) ? $output->data->declared_count : 0;
 
 		// Call a trigger (before)
@@ -2426,11 +2450,11 @@ class DocumentController extends Document
 
 		if($declared_count > 1)
 		{
-			$output = executeQuery('document.updateDeclaredDocumentCancel', $args);
+			$output = executeQuery('document.updateDeclaredDocumentCancel', ['document_srl' => $document_srl]);
 		}
 		else
 		{
-			$output = executeQuery('document.deleteDeclaredDocument', $args);
+			$output = executeQuery('document.deleteDeclaredDocument', ['document_srl' => $document_srl]);
 		}
 		if(!$output->toBool())
 		{
@@ -3786,7 +3810,7 @@ class DocumentController extends Document
 			}
 
 			$module_grant = ModuleModel::getGrant($module_info, $logged_info);
-			if (!$module_grant->manager)
+			if (!$module_grant->manager || !$module_grant->can('config:*'))
 			{
 				throw new Rhymix\Framework\Exceptions\NotPermitted;
 			}
@@ -3795,33 +3819,22 @@ class DocumentController extends Document
 		}
 
 		$document_config = new stdClass();
-		$document_config->use_history = Context::get('use_history');
-		if(!$document_config->use_history) $document_config->use_history = 'N';
-
-		$document_config->use_vote_up = Context::get('use_vote_up');
-		if(!$document_config->use_vote_up) $document_config->use_vote_up = 'Y';
-
-		$document_config->use_vote_down = Context::get('use_vote_down');
-		if(!$document_config->use_vote_down) $document_config->use_vote_down = 'Y';
-
-		$document_config->allow_vote_from_same_ip = Context::get('allow_vote_from_same_ip');
-		if(!$document_config->allow_vote_from_same_ip) $document_config->allow_vote_from_same_ip = 'N';
-
-		$document_config->allow_vote_cancel = Context::get('allow_vote_cancel');
-		if(!$document_config->allow_vote_cancel) $document_config->allow_vote_cancel = 'N';
-
-		$document_config->allow_vote_non_member = Context::get('allow_vote_non_member');
-		if(!$document_config->allow_vote_non_member) $document_config->allow_vote_non_member = 'N';
-
-		$document_config->allow_declare_from_same_ip = Context::get('allow_declare_from_same_ip');
-		if(!$document_config->allow_declare_from_same_ip) $document_config->allow_declare_from_same_ip = 'N';
-
-		$document_config->allow_declare_cancel = Context::get('allow_declare_cancel');
-		if(!$document_config->allow_declare_cancel) $document_config->allow_declare_cancel = 'N';
-
+		$document_config->use_history = Context::get('use_history') === 'Y' ? 'Y' : 'N';
+		$document_config->use_vote_up = in_array(Context::get('use_vote_up'), ['Y', 'N', 'S']) ? Context::get('use_vote_up') : 'Y';
+		$document_config->use_vote_down = in_array(Context::get('use_vote_down'), ['Y', 'N', 'S']) ? Context::get('use_vote_down') : 'Y';
+		$document_config->allow_vote_from_same_ip = Context::get('allow_vote_from_same_ip') === 'Y' ? 'Y' : 'N';
+		$document_config->allow_vote_cancel = Context::get('allow_vote_cancel') === 'Y' ? 'Y' : 'N';
+		$document_config->allow_vote_non_member = Context::get('allow_vote_non_member') === 'Y' ? 'Y' : 'N';
+		$document_config->allow_declare_from_same_ip = Context::get('allow_declare_from_same_ip') === 'Y' ? 'Y' : 'N';
+		$document_config->allow_declare_cancel = Context::get('allow_declare_cancel') === 'Y' ? 'Y' : 'N';
 		$document_config->declared_message = Context::get('declared_message');
-		if(!is_array($document_config->declared_message)) $document_config->declared_message = array();
-		$document_config->declared_message = array_values($document_config->declared_message);
+		if (!is_array($document_config->declared_message))
+		{
+			$document_config->declared_message = array();
+		}
+		$document_config->declared_message = array_values(array_map(function($v) {
+			return escape(trim($v));
+		}, $document_config->declared_message));
 
 		$oModuleController = ModuleController::getInstance();
 		foreach ($module_srl as $srl)
@@ -3917,26 +3930,30 @@ class DocumentController extends Document
 		}
 
 		$documentSrls = Context::get('document_srls');
-		$documentSrlList = $documentSrls ? explode(',', $documentSrls) : [];
-
+		$documentSrlList = is_array($documentSrls) ? array_values($documentSrls) : explode(',', $documentSrls);
+		$documentSrlList = array_map('intval', $documentSrlList);
+		$documentList = [];
+		$statusNameList = DocumentModel::getStatusNameList();
 		if(count($documentSrlList) > 0)
 		{
-			$columnList = array('document_srl', 'title', 'nick_name', 'regdate', 'ipaddress', 'status');
-			$documentList = DocumentModel::getDocuments($documentSrlList, $this->grant->is_admin, false, $columnList);
-			$statusNameList = DocumentModel::getStatusNameList();
-			foreach ($documentList as $document)
+			foreach (DocumentModel::getDocuments($documentSrlList, $this->grant->is_admin, false) as $document)
 			{
-				$document->variables['status_name'] = $statusNameList[$document->variables['status']] ?? $document->variables['status'];
+				$documentList[] = (object)[
+					'document_srl' => $document->get('document_srl'),
+					'title' => $document->getTitleText(),
+					'nick_name' => $document->getNickName(),
+					'regdate' => $document->get('regdate'),
+					'ipaddress' => $document->get('ipaddress'),
+					'status_name' => $statusNameList[$document->variables['status']] ?? $document->variables['status'],
+				];
 			}
 		}
 		else
 		{
-			$documentList = array();
 			$this->setMessage(lang('no_documents'));
 		}
-		$oSecurity = new Security($documentList);
-		$oSecurity->encodeHTML('..variables.');
-		$this->add('document_list', array_values($documentList));
+
+		$this->add('document_list', $documentList);
 	}
 
 	/**

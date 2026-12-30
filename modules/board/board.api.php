@@ -157,6 +157,8 @@ class BoardAPI extends Board
 			{
 				$output->content = Context::getLang('msg_is_secret');
 				$output->member_srl = 0;
+				unset($output->tags);
+				unset($output->extra_vars);
 			}
 			if($output->member_srl < 0)
 			{

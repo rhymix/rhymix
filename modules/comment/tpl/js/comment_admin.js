@@ -30,11 +30,8 @@ function getCommentList()
 		if(this.checked) cartList.push(this.value);
 	});
 
-    var params = new Array();
-    var response_tags = ['error','message', 'comment_list'];
-	params["comment_srls"] = cartList.join(",");
-
-    exec_xml('comment','procCommentGetList',params, completeGetCommentList, response_tags);
+    var params = { 'comment_srls': cartList };
+    Rhymix.ajax('comment.procCommentGetList', params, completeGetCommentList);
 }
 
 function completeGetCommentList(ret_obj, response_tags)
@@ -48,16 +45,15 @@ function completeGetCommentList(ret_obj, response_tags)
 	}
 	else
 	{
-		var comment_list = ret_obj['comment_list']['item'];
-		if(!jQuery.isArray(comment_list)) comment_list = [comment_list];
+		var comment_list = ret_obj['comment_list'];
 		for(var x in comment_list)
 		{
 			var objComment = comment_list[x];
 			htmlListBuffer += '<tr>' +
-								'<td class="title">'+ objComment.content +'</td>' +
-								'<td class="nowr">'+ objComment.nick_name +'</td>' +
-								'<td class="nowr">'+ objComment.ipaddress +'</td>' +
-								'<td class="nowr">'+ secret_name_list[objComment.is_secret] +'</td>' +
+								'<td class="title">'+ String(objComment.content).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(objComment.nick_name).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(objComment.ipaddress).escape(false) +'</td>' +
+								'<td class="nowr">'+ String(secret_name_list[objComment.is_secret]).escape(false) +'</td>' +
 								'<td>'+ published_name_list[String(objComment.status)] + '<input type="hidden" name="cart[]" value="'+objComment.comment_srl+'" />' + '</td>' +
 							'</tr>';
 		}

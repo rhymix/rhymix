@@ -65,6 +65,10 @@ class WidgetAdminView extends Widget
 
 		$document_srl = Context::get('document_srl');
 		$oDocument = DocumentModel::getDocument($document_srl);
+		if ($oDocument->isExists() && ($oDocument->get('module_srl') != $module_srl))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
 		Context::set('oDocument', $oDocument);
 
 		$columnList = array('module_srl', 'mid');

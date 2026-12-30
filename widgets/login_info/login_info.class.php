@@ -54,6 +54,10 @@ class login_info extends WidgetHandler
 				{
 					Context::set('ncenterlite_zindex', ' style="z-index:' . $ncenter_config->zindex . ';" ');
 				}
+				else
+				{
+					Context::set('ncenterlite_zindex', '');
+				}
 				Context::set('ncenterlite_list', $ncenter_list->data);
 				Context::set('ncenterlite_page_navigation', $ncenter_list->page_navigation);
 				Context::set('_ncenterlite_num', $ncenter_list->page_navigation->total_count);

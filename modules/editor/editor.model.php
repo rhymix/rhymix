@@ -173,6 +173,10 @@ class EditorModel extends Editor
 		{
 			$option->editor_colorset = 'light';
 		}
+		if ($option->editor_skin === 'textarea' && !in_array($option->editor_colorset, array('light', 'dark')))
+		{
+			$option->editor_colorset = 'light';
+		}
 		Context::set('skin', $option->editor_skin);
 		Context::set('editor_path', './modules/editor/skins/' . $option->editor_skin . '/');
 		Context::set('colorset', $option->editor_colorset);
@@ -234,7 +238,7 @@ class EditorModel extends Editor
 		if($option->allow_fileupload)
 		{
 			// Get file upload limits
-			$file_config = FileModel::getUploadConfig();
+			$file_config = FileModel::getUploadConfig($option->module_srl ?? 0);
 			$file_config->allowed_attach_size = $file_config->allowed_attach_size * 1048576;
 			$file_config->allowed_filesize = $file_config->allowed_filesize * 1048576;
 			if (isset($option->allowed_filesize) && $option->allowed_filesize > 0)
@@ -269,7 +273,7 @@ class EditorModel extends Editor
 			Context::set('file_config', $file_config);
 
 			// Configure upload status such as file size
-			$upload_status = FileModel::getUploadStatus();
+			$upload_status = FileModel::getUploadStatus(0, $option->module_srl ?? 0);
 			Context::set('upload_status', $upload_status);
 
 			// Set upload config in session

@@ -310,7 +310,11 @@ class PollController extends Poll
 	 */
 	function procPoll()
 	{
-		$poll_srl = Context::get('poll_srl');
+		$poll_srl = intval(Context::get('poll_srl'));
+		if (!$poll_srl)
+		{
+			throw new Rhymix\Framework\Exceptions\TargetNotFound('poll_no_poll_or_deleted_poll');
+		}
 
 		$args = new stdClass();
 		$args->poll_srl = $poll_srl;
@@ -412,7 +416,12 @@ class PollController extends Poll
 	 */
 	function procPollViewResult()
 	{
-		$poll_srl = Context::get('poll_srl');
+		$poll_srl = intval(Context::get('poll_srl'));
+		if (!$poll_srl)
+		{
+			throw new Rhymix\Framework\Exceptions\TargetNotFound('poll_no_poll_or_deleted_poll');
+		}
+
 		$columnList = ['upload_target_srl'];
 		$output = executeQuery('poll.getPoll', ['poll_srl' => $poll_srl], $columnList);
 		if (!$output->data)
@@ -595,6 +604,20 @@ class PollController extends Poll
 			if (!$poll || $poll->upload_target_srl)
 			{
 				continue;
+			}
+			if ($poll->member_srl)
+			{
+				if ($poll->member_srl != Context::get('logged_info')->member_srl)
+				{
+					continue;
+				}
+			}
+			else
+			{
+				if (!checkUserSequence($poll_srl))
+				{
+					continue;
+				}
 			}
 
 			$args = ['poll_srl' => $poll_srl, 'upload_target_srl' => $upload_target_srl];

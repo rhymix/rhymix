@@ -7,9 +7,9 @@
 
 <form action="./" method="post" onsubmit="return procFilter(this, insert_grant)" id="fo_obj">
 	<input type="hidden" name="module_srl" value="{$module_srl}" />
-	<input type="hidden" name="admin_member" value="<!--@foreach($admin_member as $key => $val)--><!--@if($member_config->identifier == 'email_address')-->{$val->email_address},<!--@else-->{$val->user_id},<!--@end--><!--@end-->" />
+	<input type="hidden" name="admin_member" cond="$this->user->isAdmin()" value="<!--@foreach($admin_member as $key => $val)--><!--@if($member_config->identifier == 'email_address')-->{$val->email_address},<!--@else-->{$val->user_id},<!--@end--><!--@end-->" />
 
-	<div class="section x_form-horizontal">
+	<div class="section x_form-horizontal" cond="$this->user->isAdmin()">
 		<h1>{$lang->module_admin}</h1>
 		<div class="x_control-group">
 			<label class="x_control-label" cond="$member_config->identifier == 'email_address'">

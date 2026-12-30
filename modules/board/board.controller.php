@@ -27,30 +27,9 @@ class BoardController extends Board
 		$obj->commentStatus = $obj->comment_status ?? null;
 		unset($obj->extra_vars);
 
-		// Check category
-		if (!$obj->category_srl && !$this->grant->manager && ($this->module_info->allow_no_category ?? 'N')!== 'Y')
-		{
-			$category_list = DocumentModel::getCategoryList($this->module_srl);
-			if (count($category_list) > 0)
-			{
-				return new BaseObject(-1, sprintf(lang('common.filter.isnull'), lang('common.category')));
-			}
-		}
-
-		// unset document style if not manager
-		if(!$this->grant->manager)
-		{
-			unset($obj->is_notice);
-			unset($obj->title_color);
-			unset($obj->title_bold);
-		}
-		else
-		{
-			$obj->is_admin = 'Y';
-		}
-
 		// Check document_srl
 		$is_saved_doc = false;
+		$obj->document_srl = intval($obj->document_srl ?? 0);
 		if ($obj->document_srl)
 		{
 			$oDocument = DocumentModel::getDocument($obj->document_srl);
@@ -77,12 +56,46 @@ class BoardController extends Board
 		if($oDocument->isExists() && $oDocument->get('module_srl') != $this->module_info->module_srl)
 		{
 			$module_info = ModuleModel::getModuleInfoByModuleSrl($oDocument->get('module_srl'));
-			BoardModel::fixModuleConfig($module_info);
+			$grant = ModuleModel::getGrant($module_info, $this->user);
 		}
 		else
 		{
 			$module_info = $this->module_info;
-			BoardModel::fixModuleConfig($module_info);
+			$grant = ModuleModel::getGrant($module_info, $this->user);
+		}
+
+		// Fix any missing module configurations
+		BoardModel::fixModuleConfig($module_info);
+
+		// Check category
+		if (!$obj->category_srl && !$grant->manager && ($module_info->allow_no_category ?? 'N') !== 'Y')
+		{
+			$category_list = DocumentModel::getCategoryList($module_info->module_srl);
+			if (count($category_list) > 0)
+			{
+				return new BaseObject(-1, sprintf(lang('common.filter.isnull'), lang('common.category')));
+			}
+		}
+
+		// Remove or preserve notice flag and title styles if not manager
+		if (!$grant->manager)
+		{
+			if ($oDocument->isExists())
+			{
+				$obj->is_notice = $oDocument->get('is_notice');
+				$obj->title_color = $oDocument->get('title_color');
+				$obj->title_bold = $oDocument->get('title_bold');
+			}
+			else
+			{
+				unset($obj->is_notice);
+				unset($obj->title_color);
+				unset($obj->title_bold);
+			}
+		}
+		else
+		{
+			$obj->is_admin = 'Y';
 		}
 
 		// Remove disallowed Unicode symbols.
@@ -110,7 +123,7 @@ class BoardController extends Board
 
 		// Return error if content is too large.
 		$document_length_limit = $module_info->document_length_limit * 1024;
-		if (strlen($obj->content) > $document_length_limit && !$this->grant->manager)
+		if (strlen($obj->content) > $document_length_limit && !$grant->manager)
 		{
 			throw new Rhymix\Framework\Exception('msg_content_too_long');
 		}
@@ -168,6 +181,14 @@ class BoardController extends Board
 		{
 			$obj->update_log_setting = 'Y';
 		}
+		if (isset($obj->reason_update))
+		{
+			$obj->reason_update = escape(utf8_normalize_spaces(utf8_clean($obj->reason_update)));
+			if ($obj->reason_update === '')
+			{
+				unset($obj->reason_update);
+			}
+		}
 
 		// Update if the document already exists.
 		if($oDocument->isExists())
@@ -189,14 +210,14 @@ class BoardController extends Board
 				if($module_info->protect_content == 'Y' || $module_info->protect_update_content == 'Y')
 				{
 					$comment_limit = $module_info->protect_update_content_limit ?? 1;
-					if($oDocument->get('comment_count') >= $comment_limit && !$this->grant->manager)
+					if($oDocument->get('comment_count') >= $comment_limit && !$grant->manager)
 					{
 						throw new Rhymix\Framework\Exception(sprintf(lang('msg_protect_update_content'), $comment_limit));
 					}
 				}
 
 				// Protect document by date
-				if($module_info->protect_document_regdate > 0 && !$this->grant->manager)
+				if($module_info->protect_document_regdate > 0 && !$grant->manager)
 				{
 					if($oDocument->get('regdate') < date('YmdHis', strtotime('-' . $module_info->protect_document_regdate . ' day')))
 					{
@@ -205,7 +226,7 @@ class BoardController extends Board
 				}
 
 				// Preserve module_srl if the document belongs to a module that is included in this board
-				if ($oDocument->get('module_srl') != $obj->module_srl && in_array($oDocument->get('module_srl'), explode(',', $this->module_info->include_modules ?: '')))
+				if ($oDocument->get('module_srl') != $obj->module_srl && in_array($oDocument->get('module_srl'), explode(',', $module_info->include_modules ?: '')))
 				{
 					$obj->module_srl = $oDocument->get('module_srl');
 					$obj->category_srl = $oDocument->get('category_srl');
@@ -213,23 +234,6 @@ class BoardController extends Board
 				else
 				{
 					$obj->module_srl = $oDocument->get('module_srl');
-				}
-
-				// notice & document style same as before if not manager
-				if(!$this->grant->manager)
-				{
-					$obj->is_notice = $oDocument->get('is_notice');
-					$obj->title_color = $oDocument->get('title_color');
-					$obj->title_bold = $oDocument->get('title_bold');
-				}
-
-				if (isset($obj->reason_update))
-				{
-					$obj->reason_update = escape($obj->reason_update);
-				}
-				else
-				{
-					$obj->reason_update = '';
 				}
 			}
 
@@ -327,6 +331,32 @@ class BoardController extends Board
 			}
 		}
 
+		// Check document protection rules
+		$module_info = ModuleModel::getModuleInfoByModuleSrl($oDocument->get('module_srl'));
+		$module_grant = ModuleModel::getGrant($module_info, $this->user);
+		BoardModel::fixModuleConfig($module_info);
+		if (!$module_grant->manager)
+		{
+			// Protect document by comment
+			if ($module_info->protect_content == 'Y' || $module_info->protect_update_content == 'Y')
+			{
+				$comment_limit = $module_info->protect_update_content_limit ?? 1;
+				if ($oDocument->get('comment_count') >= $comment_limit)
+				{
+					throw new Rhymix\Framework\Exception(sprintf(lang('msg_protect_update_content'), $comment_limit));
+				}
+			}
+
+			// Protect document by date
+			if ($module_info->protect_document_regdate > 0)
+			{
+				if ($oDocument->get('regdate') < date('YmdHis', strtotime('-' . $module_info->protect_document_regdate . ' day')))
+				{
+					throw new Rhymix\Framework\Exception(sprintf(lang('msg_protect_regdate_document'), $module_info->protect_document_regdate));
+				}
+			}
+		}
+
 		$obj = new stdClass();
 		$obj->title = $update_log->title;
 		$obj->document_srl = $update_log->document_srl;
@@ -336,7 +366,7 @@ class BoardController extends Board
 		$obj->update_log_setting = 'Y';
 		$obj->reason_update = lang('board.revert_reason_update');
 
-		$extra_vars = $update_log->extra_vars ? unserialize($update_log->extra_vars) : [];
+		$extra_vars = $update_log->extra_vars ? safe_unserialize($update_log->extra_vars) : [];
 		$extra_vars_map = [];
 		if ($extra_vars)
 		{
@@ -376,7 +406,7 @@ class BoardController extends Board
 	public function procBoardDeleteDocument()
 	{
 		// get the document_srl
-		$document_srl = Context::get('document_srl');
+		$document_srl = (int)Context::get('document_srl');
 
 		// if the document is not existed
 		if(!$document_srl)
@@ -398,19 +428,26 @@ class BoardController extends Board
 		if ($oDocument->get('module_srl') != $this->module_info->module_srl)
 		{
 			$module_info = ModuleModel::getModuleInfoByModuleSrl($oDocument->get('module_srl'));
-			BoardModel::fixModuleConfig($module_info);
+			$grant = ModuleModel::getGrant($module_info, $this->user);
+			if (!$grant->write_document)
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
 		}
 		else
 		{
 			$module_info = $this->module_info;
-			BoardModel::fixModuleConfig($module_info);
+			$grant = $this->grant;
 		}
+
+		// Fix any missing module configurations
+		BoardModel::fixModuleConfig($module_info);
 
 		// check protect content
 		if($module_info->protect_content == 'Y' || $module_info->protect_delete_content == 'Y')
 		{
 			$comment_limit = $module_info->protect_delete_content_limit ?? 1;
-			if($oDocument->get('comment_count') >= $comment_limit && $this->grant->manager == false)
+			if($oDocument->get('comment_count') >= $comment_limit && $grant->manager == false)
 			{
 				throw new Rhymix\Framework\Exception(sprintf(lang('msg_protect_delete_content'), $comment_limit));
 			}
@@ -425,7 +462,7 @@ class BoardController extends Board
 			}
 		}
 
-		if($module_info->protect_document_regdate > 0 && $this->grant->manager == false)
+		if($module_info->protect_document_regdate > 0 && $grant->manager == false)
 		{
 			if($oDocument->get('regdate') < date('YmdHis', strtotime('-'.$module_info->protect_document_regdate.' day')))
 			{
@@ -447,7 +484,7 @@ class BoardController extends Board
 		else
 		{
 			// delete the document
-			$output = $oDocumentController->deleteDocument($document_srl, $this->grant->manager);
+			$output = $oDocumentController->deleteDocument($document_srl, $grant->manager);
 			if(!$output->toBool())
 			{
 				return $output;
@@ -467,7 +504,7 @@ class BoardController extends Board
 	public function procBoardVoteDocument()
 	{
 		// Check document_srl
-		$document_srl = intval(Context::get('document_srl'));
+		$document_srl = (int)Context::get('document_srl');
 		if (!$document_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
@@ -494,12 +531,12 @@ class BoardController extends Board
 		$obj = Context::getRequestVars();
 
 		// Check the document.
-		$oDocument = DocumentModel::getDocument($obj->document_srl);
+		$oDocument = DocumentModel::getDocument(intval($obj->document_srl ?? 0));
 		if(!$oDocument->isExists())
 		{
 			throw new Rhymix\Framework\Exceptions\TargetNotFound;
 		}
-		if(!$oDocument->isAccessible())
+		if(!$oDocument->isAccessible(true))
 		{
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
@@ -521,6 +558,7 @@ class BoardController extends Board
 		else
 		{
 			$module_info = $this->module_info;
+			$grant = $this->grant;
 		}
 
 		// Fix any missing module configurations
@@ -543,7 +581,7 @@ class BoardController extends Board
 
 		// Return error if content is too large.
 		$comment_length_limit = ($module_info->comment_length_limit ?: 128) * 1024;
-		if (strlen($obj->content) > $comment_length_limit && !$this->grant->manager)
+		if (strlen($obj->content) > $comment_length_limit && !$grant->manager)
 		{
 			throw new Rhymix\Framework\Exception('msg_content_too_long');
 		}
@@ -560,6 +598,7 @@ class BoardController extends Board
 		}
 
 		// Check comment_srl
+		$obj->comment_srl = intval($obj->comment_srl ?? 0);
 		if ($obj->comment_srl)
 		{
 			$comment = CommentModel::getComment($obj->comment_srl);
@@ -570,6 +609,10 @@ class BoardController extends Board
 					$obj->comment_srl = getNextSequence();
 				}
 				$comment = null;
+			}
+			elseif ($comment->get('document_srl') != $oDocument->get('document_srl'))
+			{
+				throw new Rhymix\Framework\Exceptions\TargetNotFound;
 			}
 			elseif (!$comment->isGranted())
 			{
@@ -650,7 +693,7 @@ class BoardController extends Board
 		// UPDATE if comment_srl already exists.
 		else
 		{
-			if ($module_info->protect_update_comment === 'Y' && $this->grant->manager == false)
+			if ($module_info->protect_update_comment === 'Y' && $grant->manager == false)
 			{
 				$childs_limit = $module_info->protect_update_comment_limit ?? 1;
 				$childs = CommentModel::getChildComments($obj->comment_srl);
@@ -669,7 +712,7 @@ class BoardController extends Board
 				}
 			}
 
-			if ($module_info->protect_comment_regdate > 0 && $this->grant->manager == false)
+			if ($module_info->protect_comment_regdate > 0 && $grant->manager == false)
 			{
 				if($comment->get('regdate') < date('YmdHis', strtotime('-'.$module_info->protect_comment_regdate.' day')))
 				{
@@ -682,7 +725,7 @@ class BoardController extends Board
 			$obj->parent_srl = $comment->parent_srl;
 
 			$oCommentController = CommentController::getInstance();
-			$output = $oCommentController->updateComment($obj, $this->grant->manager);
+			$output = $oCommentController->updateComment($obj, $grant->manager);
 		}
 
 		if(!$output->toBool())
@@ -703,16 +746,10 @@ class BoardController extends Board
 	public function procBoardDeleteComment()
 	{
 		// get the comment_srl
-		$comment_srl = Context::get('comment_srl');
+		$comment_srl = (int)Context::get('comment_srl');
 		if(!$comment_srl)
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
-		}
-
-		$instant_delete = null;
-		if($this->grant->manager == true)
-		{
-			$instant_delete = Context::get('instant_delete');
 		}
 
 		$comment = CommentModel::getComment($comment_srl);
@@ -739,13 +776,24 @@ class BoardController extends Board
 		else
 		{
 			$module_info = $this->module_info;
+			$grant = $this->grant;
+		}
+
+		// Check instant delete option for manager
+		if ($grant->manager == true)
+		{
+			$instant_delete = Context::get('instant_delete') === 'Y' ? 'Y' : 'N';
+		}
+		else
+		{
+			$instant_delete = 'N';
 		}
 
 		// Fix any missing module configurations
 		BoardModel::fixModuleConfig($module_info);
 
 		$childs = null;
-		if($module_info->protect_delete_comment === 'Y' && $this->grant->manager == false)
+		if($module_info->protect_delete_comment === 'Y' && $grant->manager == false)
 		{
 			$childs_limit = $module_info->protect_delete_comment_limit ?? 1;
 			$childs = CommentModel::getChildComments($comment_srl);
@@ -764,7 +812,7 @@ class BoardController extends Board
 			}
 		}
 
-		if($module_info->protect_comment_regdate > 0 && $this->grant->manager == false)
+		if($module_info->protect_comment_regdate > 0 && $grant->manager == false)
 		{
 			if($comment->get('regdate') < date('YmdHis', strtotime('-'.$module_info->protect_comment_regdate.' day')))
 			{
@@ -777,7 +825,7 @@ class BoardController extends Board
 		$oCommentController = CommentController::getInstance();
 		if($module_info->comment_delete_message === 'yes' && $instant_delete != 'Y')
 		{
-			$output = $oCommentController->updateCommentByDelete($comment, $this->grant->manager);
+			$output = $oCommentController->updateCommentByDelete($comment, $grant->manager);
 			if($module_info->trash_use == 'Y')
 			{
 				$output = $oCommentController->moveCommentToTrash($comment, true);
@@ -788,7 +836,7 @@ class BoardController extends Board
 			$childs = ($childs !== null) ? $childs : CommentModel::getChildComments($comment_srl);
 			if(count($childs) > 0)
 			{
-				$output = $oCommentController->updateCommentByDelete($comment, $this->grant->manager);
+				$output = $oCommentController->updateCommentByDelete($comment, $grant->manager);
 				if($module_info->trash_use == 'Y')
 				{
 					$output = $oCommentController->moveCommentToTrash($comment, true);
@@ -802,7 +850,7 @@ class BoardController extends Board
 				}
 				else
 				{
-					$output = $oCommentController->deleteComment($comment_srl, $this->grant->manager, FALSE, $childs);
+					$output = $oCommentController->deleteComment($comment_srl, $grant->manager, FALSE, $childs);
 					if(!$output->toBool())
 					{
 						return $output;
@@ -818,7 +866,7 @@ class BoardController extends Board
 			}
 			else
 			{
-				$output = $oCommentController->deleteComment($comment_srl, $this->grant->manager);
+				$output = $oCommentController->deleteComment($comment_srl, $grant->manager);
 				if(!$output->toBool())
 				{
 					return $output;
@@ -838,7 +886,7 @@ class BoardController extends Board
 	 */
 	public function procBoardDeleteTrackback()
 	{
-		$trackback_srl = Context::get('trackback_srl');
+		$trackback_srl = (int)Context::get('trackback_srl');
 
 		// generate trackback module controller object
 		$oTrackbackController = getController('trackback');
@@ -864,8 +912,8 @@ class BoardController extends Board
 	{
 		// get the id number of the document and the comment
 		$password = Context::get('password');
-		$document_srl = Context::get('document_srl');
-		$comment_srl = Context::get('comment_srl');
+		$document_srl = (int)Context::get('document_srl');
+		$comment_srl = (int)Context::get('comment_srl');
 
 		// if the comment exists
 		if($comment_srl)

@@ -35,14 +35,14 @@ class CommentItem extends BaseObject
 	 */
 	function __construct($comment_srl = 0, $columnList = array())
 	{
-		$this->comment_srl = $comment_srl;
+		$this->comment_srl = (int)$comment_srl;
 		$this->columnList = $columnList;
 		$this->_loadFromDB();
 	}
 
 	function setComment($comment_srl)
 	{
-		$this->comment_srl = $comment_srl;
+		$this->comment_srl = (int)$comment_srl;
 		$this->_loadFromDB();
 	}
 
@@ -196,13 +196,8 @@ class CommentItem extends BaseObject
 
 		if ($strict)
 		{
-			$module_info = ModuleModel::getModuleInfoByModuleSrl($this->get('module_srl'));
-			if (!$module_info)
-			{
-				return false;
-			}
-			$grant = ModuleModel::getGrant($module_info, Context::get('logged_info'));
-			if (isset($grant->list) && isset($grant->view) && ($grant->list !== true || $grant->view !== true))
+			$oDocument = DocumentModel::getDocument($this->get('document_srl'));
+			if (!$oDocument->isAccessible(true))
 			{
 				return false;
 			}
@@ -215,14 +210,6 @@ class CommentItem extends BaseObject
 
 		if ($this->get('status') == RX_STATUS_PUBLIC && $this->get('is_secret') !== 'Y')
 		{
-			if ($strict)
-			{
-				$oDocument = DocumentModel::getDocument($this->get('document_srl'));
-				if (!$oDocument->isAccessible($strict))
-				{
-					return false;
-				}
-			}
 			$this->setAccessible();
 			return true;
 		}

@@ -3,6 +3,7 @@
 namespace Rhymix\Modules\Member\Controllers;
 
 use Rhymix\Framework\Cookie;
+use Rhymix\Framework\Session;
 
 class Device extends \Member
 {
@@ -125,7 +126,9 @@ class Device extends \Member
 		}
 		elseif ($user_id && $password)
 		{
-			$output = \memberController::getInstance()->procMemberLogin($user_id, $password);
+			$oMemberController = \memberController::getInstance();
+			$oMemberController->act = $this->act;
+			$output = $oMemberController->procMemberLogin($user_id, $password);
 			if(!$output->toBool())
 			{
 				return new \BaseObject(-1, 'LOGIN_FAILED');
@@ -238,6 +241,15 @@ class Device extends \Member
 			return new \BaseObject(-1, 'UNREGISTERED_DEVICE');
 		}
 
+		// Check the device's last active date.
+		$last_active_date = ztime($output->data->last_active_date);
+		$validity_info = Session::getValidityInfo($member_srl);
+		if ($validity_info && $validity_info->invalid_before && $last_active_date < $validity_info->invalid_before)
+		{
+			executeQuery('member.deleteMemberDevice', ['device_token' => $device_token]);
+			return new \BaseObject(-1, 'DEVICE_SESSION_EXPIRED');
+		}
+
 		// Log-in
 		if($member_srl)
 		{
@@ -253,16 +265,18 @@ class Device extends \Member
 			}
 			else
 			{
-				if(isset($member_info->phone_number))
+				if(isset($member_info->phone_country) && isset($member_info->phone_number))
 				{
-					$user_id = $member_info->phone_number;
+					$user_id = '+' . $member_info->phone_country . '.' . $member_info->phone_number;
 				}
 				else
 				{
 					return new \BaseObject(-1, 'LOGIN_FAILED');
 				}
 			}
-			$output = \memberController::getInstance()->doLogin($user_id);
+			$oMemberController = \memberController::getInstance();
+			$oMemberController->act = $this->act;
+			$output = $oMemberController->doLogin($user_id);
 			if(!$output->toBool())
 			{
 				self::insertAuthLog((int)$member_info->member_srl, 'login_failed', (object)['device_token' => $device_token]);
@@ -270,6 +284,14 @@ class Device extends \Member
 			}
 			else
 			{
+				$logged_info = \Context::get('logged_info');
+				if ($logged_info->member_srl != $member_info->member_srl)
+				{
+					Session::logout();
+					self::insertAuthLog((int)$member_info->member_srl, 'login_failed', (object)['device_token' => $device_token]);
+					return new \BaseObject(-1, 'LOGIN_FAILED');
+				}
+
 				$member_config = \MemberModel::getMemberConfig();
 				if ($member_config->login_log !== 'N')
 				{

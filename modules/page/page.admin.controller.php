@@ -22,10 +22,10 @@ class PageAdminController extends Page
 		// Get basic request variables
 		$args = Context::getRequestVars();
 		$args->module = 'page';
-		$args->mid = $args->page_name;	//because if mid is empty in context, set start page mid
+		$args->mid = $args->page_name ?? '';
 		$args->path = isset($args->path) ? strval($args->path) : '';
 		$args->mpath = isset($args->mpath) ? strval($args->mpath) : '';
-		unset($args->page_name);
+		unset($args->page_name, $args->content, $args->mcontent, $args->document_srl, $args->mdocument_srl);
 
 		// Check existing module
 		if ($mode === 'update')
@@ -35,6 +35,13 @@ class PageAdminController extends Page
 			{
 				throw new Rhymix\Framework\Exceptions\InvalidRequest;
 			}
+			$module_grant = ModuleModel::getGrant($module_info, $this->user);
+			if (!$module_grant->manager || !$module_grant->can('config:*'))
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
+
+			// Preserve existing values
 			$args->module = $module_info->module;
 			$args->module_srl = $module_info->module_srl;
 			$args->page_type = $module_info->page_type;
@@ -42,6 +49,8 @@ class PageAdminController extends Page
 			// Preserve existing values when updated by module manager
 			if (!$this->user->isAdmin())
 			{
+				$args->domain_srl = $module_info->domain_srl;
+				$args->mid = $module_info->mid;
 				$args->path = $module_info->path;
 				$args->mpath = $module_info->mpath;
 				$args->opage_proc_php = $module_info->opage_proc_php;
@@ -97,6 +106,41 @@ class PageAdminController extends Page
 			$args = $module_info;
 		}
 
+		// Remove unnecessary keys from $args
+		$valid_keys = [
+			'module' => true,
+			'module_srl' => true,
+			'module_category_srl' => true,
+			'page_type' => true,
+			'domain_srl' => true,
+			'mid' => true,
+			'browser_title' => true,
+			'robots_tag' => true,
+			'meta_keywords' => true,
+			'meta_description' => true,
+			'use_mobile' => true,
+			'layout_srl' => true,
+			'mlayout_srl' => true,
+			'page_caching_interval' => true,
+			'skin' => true,
+			'mskin' => true,
+			'path' => true,
+			'mpath' => true,
+			'opage_proc_php' => true,
+			'opage_proc_tpl' => true,
+			'content' => true,
+			'mcontent' => true,
+			'document_srl' => true,
+			'mdocument_srl' => true,
+		];
+		foreach ($args as $key => $val)
+		{
+			if (!isset($valid_keys[$key]))
+			{
+				unset($args->{$key});
+			}
+		}
+
 		switch ($args->page_type)
 		{
 			case 'WIDGET' :
@@ -121,6 +165,15 @@ class PageAdminController extends Page
 					break;
 				}
 		}
+
+		foreach ($args as $key => $value)
+		{
+			if (!is_int($value) && !is_bool($value) && !in_array($key, ['content','mcontent']))
+			{
+				$args->{$key} = is_array($value) ? array_map(function($v) { return escape($v, true, true); }, $value) : escape($value, true, true);
+			}
+		}
+
 		// Insert/update depending on module_srl
 		$oModuleController = ModuleController::getInstance();
 		if($mode === 'insert')
@@ -245,8 +298,20 @@ class PageAdminController extends Page
 	 */
 	function procPageAdminDelete()
 	{
+		// Check the target module_srl
 		$module_srl = Context::get('module_srl');
-		// Get an original
+		$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
+		if (!$module_info || $module_info->module !== 'page')
+		{
+			throw new Rhymix\Framework\Exceptions\TargetNotFound;
+		}
+		$module_grant = ModuleModel::getGrant($module_info, $this->user);
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
+
+		// Delete the page
 		$oModuleController = getController('module');
 		$output = $oModuleController->deleteModule($module_srl);
 		if(!$output->toBool()) return $output;
@@ -352,6 +417,7 @@ class PageAdminController extends Page
 		$obj = Context::getRequestVars();
 		$obj->module_srl = $this->module_info->module_srl;
 		$obj->is_notice = 'N';
+		unset($obj->extra_vars);
 
 		// If the tile is empty, extract string from the contents.
 		$obj->title = escape($obj->title, false);
@@ -429,7 +495,7 @@ class PageAdminController extends Page
 		$path = str_replace('\\', '/', $path);
 
 		// Check for forbidden paths.
-			if (preg_match('!(?:^|/)files/(?:attach|cache|config|debug|env|member_extra_info|ruleset|site_design|thumbnails)/!i', $path))
+		if (preg_match('!(?:^|/)files/(?:attach|cache|config|debug|env|faceOff|locks|member_extra_info|ruleset|site_design|thumbnails)/!i', $path))
 		{
 			return new BaseObject(-1, $mode === 'P' ? 'msg_invalid_opage_pc_path' : 'msg_invalid_opage_mobile_path');
 		}

@@ -33,9 +33,26 @@ class BoardAdminController extends Board {
 		unset($args->board_name);
 
 		// Get existing module info
-		if($args->module_srl)
+		$args->module_srl = intval($args->module_srl);
+		if ($args->module_srl)
 		{
 			$module_info = ModuleModel::getModuleInfoByModuleSrl($args->module_srl);
+			if (!$module_info || $module_info->module !== 'board' || $module_info->module_srl != $args->module_srl)
+			{
+				throw new Rhymix\Framework\Exceptions\TargetNotFound;
+			}
+			$module_grant = ModuleModel::getGrant($module_info, $this->user);
+			if (!$module_grant->manager || !$module_grant->can('config:*'))
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
+
+			// Preserve existing values when updated by module manager
+			if (!$this->user->isAdmin())
+			{
+				$args->domain_srl = $module_info->domain_srl;
+				$args->mid = $module_info->mid;
+			}
 		}
 		else
 		{
@@ -121,10 +138,13 @@ class BoardAdminController extends Board {
 
 		$args->admin_mail = implode(', ', array_map('trim', explode(',', $args->admin_mail ?? '')));
 
-		// if there is an existed module
-		if ($args->module_srl && $module_info->module_srl != $args->module_srl)
+		// Escape all values except for HTML in header and footer texts
+		foreach ($args as $key => $value)
 		{
-			unset($args->module_srl);
+			if (!in_array($key, ['header_text', 'footer_text', 'mobile_header_text', 'mobile_footer_text']) && !is_int($value) && !is_bool($value))
+			{
+				$args->{$key} = is_array($value) ? array_map(function($v) { return escape($v, true, true); }, $value) : escape($value, true, true);
+			}
 		}
 
 		// preserve existing config
@@ -133,22 +153,44 @@ class BoardAdminController extends Board {
 			$args->include_modules = $module_info->include_modules;
 			$args->include_days = $module_info->include_days;
 			$args->include_notice = $module_info->include_notice;
+			$args->hide_category = $module_info->hide_category;
+			$args->allow_no_category = $module_info->allow_no_category;
+		}
+		else
+		{
+			$args->include_modules = [];
+			$args->include_days = 0;
+			$args->include_notice = 'N';
+			$args->hide_category = 'N';
+			$args->allow_no_category = 'N';
+		}
+
+		// Remove unnecessary keys from $args
+		$global_keys = ['module', 'module_srl', 'module_category_srl', 'mid', 'domain_srl'];
+		foreach ($args as $key => $val)
+		{
+			if (!isset(BoardModel::DEFAULT_MODULE_CONFIG[$key]) && !in_array($key, $global_keys))
+			{
+				unset($args->{$key});
+			}
 		}
 
 		// insert/update the board module based on module_srl
-		if(!$args->module_srl) {
-			$args->hide_category = 'N';
-			$args->allow_no_category = 'N';
+		if (!$args->module_srl)
+		{
 			$output = $oModuleController->insertModule($args);
 			$msg_code = 'success_registed';
-		} else {
-			$args->hide_category = $module_info->hide_category;
-			$args->allow_no_category = $module_info->allow_no_category;
+		}
+		else
+		{
 			$output = $oModuleController->updateModule($args);
 			$msg_code = 'success_updated';
 		}
 
-		if(!$output->toBool()) return $output;
+		if (!$output->toBool())
+		{
+			return $output;
+		}
 
 		// setup list config
 		$list = explode(',',Context::get('list'));
@@ -160,7 +202,7 @@ class BoardAdminController extends Board {
 				$val = trim($val);
 				if(!$val) continue;
 				if(substr($val,0,10)=='extra_vars') $val = substr($val,10);
-				$list_arr[] = $val;
+				$list_arr[] = escape($val, false);
 			}
 			$oModuleController = getController('module');
 			$oModuleController->insertModulePartConfig('board', $output->get('module_srl'), $list_arr);
@@ -221,10 +263,22 @@ class BoardAdminController extends Board {
 	/**
 	 * @brief delete the board module
 	 **/
-	function procBoardAdminDeleteBoard() {
+	function procBoardAdminDeleteBoard()
+	{
+		// Check the target module_srl
 		$module_srl = Context::get('module_srl');
+		$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
+		if (!$module_info || $module_info->module !== 'board')
+		{
+			throw new Rhymix\Framework\Exceptions\TargetNotFound;
+		}
+		$module_grant = ModuleModel::getGrant($module_info, $this->user);
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
 
-		// get the current module
+		// Delete the module
 		$oModuleController = getController('module');
 		$output = $oModuleController->deleteModule($module_srl);
 		if(!$output->toBool()) return $output;
@@ -250,6 +304,11 @@ class BoardAdminController extends Board {
 		{
 			throw new Rhymix\Framework\Exceptions\TargetNotFound;
 		}
+		$module_grant = ModuleModel::getGrant($module_info, $this->user);
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
+		{
+			throw new Rhymix\Framework\Exceptions\NotPermitted;
+		}
 
 		$module_info->include_modules = implode(',', array_filter($include_modules, function($item) {
 			return $item > 0;
@@ -257,7 +316,7 @@ class BoardAdminController extends Board {
 		$module_info->include_days = floatval(number_format($include_days, 2, '.', ''));
 		$module_info->include_notice = $include_notice;
 
-		$output = getController('module')->updateModule($module_info);
+		$output = ModuleController::getInstance()->updateModule($module_info);
 		if (!$output->toBool())
 		{
 			return $output;

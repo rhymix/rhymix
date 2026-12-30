@@ -290,21 +290,24 @@ class ModuleAdminController extends Module
 		$oDB->begin();
 
 		// Register Admin ID
-		$oModuleController->deleteAdminId($module_srl);
-		$admin_member = Context::get('admin_member');
-		$scopes = Context::get('admin_scopes') ?: null;
-		if(is_string($scopes) && $scopes !== '')
+		if ($this->user->isAdmin())
 		{
-			$scopes = explode('|@|', $scopes);
-		}
-		if($admin_member)
-		{
-			$admin_members = explode(',',$admin_member);
-			foreach($admin_members as $admin_id)
+			$oModuleController->deleteAdminId($module_srl);
+			$admin_member = Context::get('admin_member');
+			$scopes = Context::get('admin_scopes') ?: null;
+			if(is_string($scopes) && $scopes !== '')
 			{
-				$admin_id = trim($admin_id);
-				if(!$admin_id) continue;
-				$oModuleController->insertAdminId($module_srl, $admin_id, $scopes);
+				$scopes = explode('|@|', $scopes);
+			}
+			if($admin_member)
+			{
+				$admin_members = explode(',',$admin_member);
+				foreach($admin_members as $admin_id)
+				{
+					$admin_id = trim($admin_id);
+					if(!$admin_id) continue;
+					$oModuleController->insertAdminId($module_srl, $admin_id, $scopes);
+				}
 			}
 		}
 
@@ -361,7 +364,7 @@ class ModuleAdminController extends Module
 
 		$oDB->commit();
 
-		Rhymix\Framework\Cache::delete("site_and_module:module_grants:$module_srl");
+		Rhymix\Framework\Cache::clearGroup('site_and_module');
 		$this->setMessage('success_registed');
 	}
 
@@ -576,10 +579,16 @@ class ModuleAdminController extends Module
 	function procModuleAdminModuleGrantSetup()
 	{
 		$module_srls = Context::get('module_srls');
-		if(!$module_srls) throw new Rhymix\Framework\Exceptions\InvalidRequest;
+		if (!$module_srls)
+		{
+			throw new Rhymix\Framework\Exceptions\InvalidRequest;
+		}
 
-		$modules = explode(',',$module_srls);
-		if(count($modules) < 1) throw new Rhymix\Framework\Exceptions\InvalidRequest;
+		$modules = array_map('intval', is_array($module_srls) ? $module_srls : explode(',', $module_srls));
+		if (count($modules) < 1)
+		{
+			throw new Rhymix\Framework\Exceptions\InvalidRequest;
+		}
 
 		$oModuleController = getController('module');
 		$oModuleModel = getModel('module');
@@ -644,7 +653,7 @@ class ModuleAdminController extends Module
 			}
 		}
 
-		Rhymix\Framework\Cache::delete("site_and_module:module_grants:$module_srl");
+		Rhymix\Framework\Cache::clearGroup('site_and_module');
 		$this->setMessage('success_registed');
 
 		if(!in_array(Context::getRequestMethod(),array('XMLRPC','JSON')))

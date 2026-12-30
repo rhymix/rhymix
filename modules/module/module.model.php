@@ -151,13 +151,14 @@ class ModuleModel extends Module
 			$args = new stdClass();
 			$args->domain = $domain;
 			$output = executeQuery('module.getDomainInfo', $args);
-			if ($output->data)
+			if ($output->data && $output->data->domain === $domain)
 			{
 				$domain_info = $output->data;
 				$domain_info->site_srl = 0;
 				$domain_info->settings = $domain_info->settings ? json_decode($domain_info->settings) : new stdClass;
 				if(!isset($domain_info->settings->color_scheme)) $domain_info->settings->color_scheme = 'auto';
 				$domain_info->default_language = $domain_info->settings->language ?: config('locale.default_lang');
+				$domain_info->is_default_replaced = 'N';
 				Rhymix\Framework\Cache::set('site_and_module:domain_info:domain:' . $domain, $domain_info, 0, true);
 			}
 			else
@@ -203,14 +204,18 @@ class ModuleModel extends Module
 
 		// Find the domain information.
 		$domain_info = $domain ? self::getSiteInfoByDomain($domain) : null;
-		if (!$domain_info)
+		if ($domain_info)
+		{
+			$domain_info->is_default_replaced = 'N';
+		}
+		else
 		{
 			$domain_info = self::getDefaultDomainInfo();
 			if (!$domain_info)
 			{
 				$domain_info = Module::getInstance()->migrateDomains();
 			}
-			$domain_info->is_default_replaced = true;
+			$domain_info->is_default_replaced = 'Y';
 		}
 
 		// Fill in module extra vars and return.
@@ -2035,20 +2040,38 @@ class ModuleModel extends Module
 		}
 
 		// Get module grant information
+		$is_cacheable = true;
 		if (!$xml_info)
 		{
 			$xml_info = self::getModuleActionXml($module_info->module);
+			$xml_grant_list = isset($xml_info->grant) ? get_object_vars($xml_info->grant) : [];
+		}
+		else
+		{
+			$own_xml_info = $module_info->module ? self::getModuleActionXml($module_info->module) : null;
+			$xml_grant_list = isset($own_xml_info->grant) ? get_object_vars($own_xml_info->grant) : [];
+			foreach ($xml_info->grant ?? [] as $key => $val)
+			{
+				if (!isset($xml_grant_list[$key]))
+				{
+					$is_cacheable = false;
+					$xml_grant_list[$key] = $val;
+				}
+			}
 		}
 
 		// Generate grant
-		$xml_grant_list = isset($xml_info->grant) ? (array)$xml_info->grant : array();
 		$module_grants = self::getModuleGrants($module_info->module_srl ?? 0);
 		if (!$module_grants->toBool() && Context::isInstalled())
 		{
 			throw new Rhymix\Framework\Exceptions\DBError(lang('msg_db_query_failed'));
 		}
+
 		$grant = new Rhymix\Modules\Module\Models\Permission($xml_grant_list, $module_grants->data ?: [], $module_info, $member_info ?: null);
-		$GLOBALS['__MODULE_GRANT__'][$module_info->module][intval($module_info->module_srl ?? 0)][intval($member_info->member_srl ?? 0)] = $grant;
+		if ($is_cacheable)
+		{
+			$GLOBALS['__MODULE_GRANT__'][$module_info->module][intval($module_info->module_srl ?? 0)][intval($member_info->member_srl ?? 0)] = $grant;
+		}
 		return $grant;
 	}
 

@@ -69,6 +69,22 @@ class WidgetController extends Widget
 	 */
 	function procWidgetGenerateCodeInPage()
 	{
+		// This act is sometimes called with module_srl, which may conflict with mid-level permissions that module.xml specifies.
+		$module_srl = intval(Context::get('module_srl'));
+		if ($module_srl)
+		{
+			$module_info = ModuleModel::getModuleInfoByModuleSrl($module_srl);
+			if (!$module_info)
+			{
+				throw new Rhymix\Framework\Exceptions\TargetNotFound;
+			}
+			$grant = ModuleModel::getGrant($module_info, $this->user);
+			if (!$grant->manager || !$grant->can('config:*'))
+			{
+				throw new Rhymix\Framework\Exceptions\NotPermitted;
+			}
+		}
+
 		$widget = Context::get('selected_widget');
 		if (!$widget)
 		{
@@ -137,7 +153,7 @@ class WidgetController extends Widget
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
 		$module_grant = ModuleModel::getGrant($page_info, $logged_info);
-		if (!$module_grant->manager)
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
 		{
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
@@ -151,7 +167,7 @@ class WidgetController extends Widget
 
 		$oDocument = DocumentModel::getDocument($obj->document_srl);
 		$oDocumentController = DocumentController::getInstance();
-		if ($oDocument->isExists())
+		if ($oDocument->isExists() && $oDocument->isGranted())
 		{
 			if ($oDocument->get('module_srl') == $obj->module_srl)
 			{
@@ -186,7 +202,7 @@ class WidgetController extends Widget
 		// Check document
 		$document_srl = Context::get('document_srl');
 		$oDocument = DocumentModel::getDocument($document_srl);
-		if (!$oDocument->isExists())
+		if (!$oDocument->isExists() || !$oDocument->isGranted())
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
 		}
@@ -206,7 +222,7 @@ class WidgetController extends Widget
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
 		$module_grant = ModuleModel::getGrant($page_info, $logged_info);
-		if (!$module_grant->manager)
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
 		{
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
@@ -231,7 +247,7 @@ class WidgetController extends Widget
 		// Check document
 		$document_srl = Context::get('document_srl');
 		$oDocument = DocumentModel::getDocument($document_srl);
-		if (!$oDocument->isExists())
+		if (!$oDocument->isExists() || !$oDocument->isGranted())
 		{
 			throw new Rhymix\Framework\Exceptions\InvalidRequest;
 		}
@@ -251,7 +267,7 @@ class WidgetController extends Widget
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
 		$module_grant = ModuleModel::getGrant($page_info, $logged_info);
-		if (!$module_grant->manager)
+		if (!$module_grant->manager || !$module_grant->can('config:*'))
 		{
 			throw new Rhymix\Framework\Exceptions\NotPermitted;
 		}
@@ -605,8 +621,15 @@ class WidgetController extends Widget
 				case 'widgetContent' :
 					if($args->document_srl)
 					{
-						$oDocument = DocumentModel::getDocument($args->document_srl, false, true);
-						$body = $oDocument->getContent(false, false, false, false);
+						$oDocument = DocumentModel::getDocument($args->document_srl, false, false);
+						if ($oDocument->isAccessible(true))
+						{
+							$body = $oDocument->getContent(false, false, false, false);
+						}
+						else
+						{
+							$body = '';
+						}
 					}
 					else
 					{
