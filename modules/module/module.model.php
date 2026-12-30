@@ -2040,7 +2040,7 @@ class ModuleModel extends Module
 		}
 
 		// Get module grant information
-		$own_xml_info = null;
+		$is_cacheable = true;
 		if (!$xml_info)
 		{
 			$xml_info = self::getModuleActionXml($module_info->module);
@@ -2054,6 +2054,7 @@ class ModuleModel extends Module
 			{
 				if (!isset($xml_grant_list[$key]))
 				{
+					$is_cacheable = false;
 					$xml_grant_list[$key] = $val;
 				}
 			}
@@ -2067,7 +2068,7 @@ class ModuleModel extends Module
 		}
 
 		$grant = new Rhymix\Modules\Module\Models\Permission($xml_grant_list, $module_grants->data ?: [], $module_info, $member_info ?: null);
-		if (!$xml_info)
+		if ($is_cacheable)
 		{
 			$GLOBALS['__MODULE_GRANT__'][$module_info->module][intval($module_info->module_srl ?? 0)][intval($member_info->member_srl ?? 0)] = $grant;
 		}
