@@ -290,21 +290,24 @@ class ModuleAdminController extends Module
 		$oDB->begin();
 
 		// Register Admin ID
-		$oModuleController->deleteAdminId($module_srl);
-		$admin_member = Context::get('admin_member');
-		$scopes = Context::get('admin_scopes') ?: null;
-		if(is_string($scopes) && $scopes !== '')
+		if ($this->user->isAdmin())
 		{
-			$scopes = explode('|@|', $scopes);
-		}
-		if($admin_member)
-		{
-			$admin_members = explode(',',$admin_member);
-			foreach($admin_members as $admin_id)
+			$oModuleController->deleteAdminId($module_srl);
+			$admin_member = Context::get('admin_member');
+			$scopes = Context::get('admin_scopes') ?: null;
+			if(is_string($scopes) && $scopes !== '')
 			{
-				$admin_id = trim($admin_id);
-				if(!$admin_id) continue;
-				$oModuleController->insertAdminId($module_srl, $admin_id, $scopes);
+				$scopes = explode('|@|', $scopes);
+			}
+			if($admin_member)
+			{
+				$admin_members = explode(',',$admin_member);
+				foreach($admin_members as $admin_id)
+				{
+					$admin_id = trim($admin_id);
+					if(!$admin_id) continue;
+					$oModuleController->insertAdminId($module_srl, $admin_id, $scopes);
+				}
 			}
 		}
 
