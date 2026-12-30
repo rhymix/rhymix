@@ -168,7 +168,7 @@ class PageAdminController extends Page
 
 		foreach ($args as $key => $value)
 		{
-			if (!is_int($value) && !is_bool($value))
+			if (!is_int($value) && !is_bool($value) && !in_array($key, ['content','mcontent']))
 			{
 				$args->{$key} = is_array($value) ? array_map(function($v) { return escape($v, true, true); }, $value) : escape($value, true, true);
 			}
