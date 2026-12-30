@@ -177,14 +177,13 @@ class CommunicationModel extends communication
 		$args->readed = 'N';
 
 		$output = executeQuery('communication.getNewMessage', $args, $columnList);
-		if(!count($output->data))
+		if (!$output->data)
 		{
 			return;
 		}
+		$message = $output->data;
 
-		$message = array_pop($output->data);
-
-		$oCommunicationController = getController('communication');
+		$oCommunicationController = CommunicationController::getInstance();
 		$oCommunicationController->setMessageReaded($message->message_srl);
 
 		if (!$message->member_srl)
