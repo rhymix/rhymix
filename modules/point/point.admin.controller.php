@@ -138,8 +138,11 @@ class PointAdminController extends Point
 		// Per-level group configurations
 		foreach($group_list as $group)
 		{
-			// Admin group should not be connected to point.
-			if($group->is_admin == 'Y' || $group->is_default == 'Y') continue;
+			// Default group should not be connected to point.
+			if ($group->is_default === 'Y')
+			{
+				continue;
+			}
 
 			$group_srl = $group->group_srl;
 
