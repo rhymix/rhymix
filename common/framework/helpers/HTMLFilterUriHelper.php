@@ -14,6 +14,11 @@ use HTMLPurifier_Context;
 class HTMLFilterUriHelper extends HTMLPurifier_URIFilter
 {
 	/**
+	 * Name of the filter.
+	 */
+	public $name = 'Rhymix_HTMLFilterUriHelper';
+
+	/**
 	 * Static cache for the MediaFilter regexp.
 	 */
 	protected static $media_filter_regexp = null;
