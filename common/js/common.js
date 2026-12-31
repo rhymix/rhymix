@@ -205,7 +205,7 @@ Rhymix.isSameOrigin = function(url1, url2) {
 	if(!url1 || !url2) {
 		return false;
 	}
-	if (url1.match(/^\.?\/[^\/\\]/) || url2.match(/^\.?\/[^\/\\]/)) {
+	if (url1.match(/^\.?\/([^\/\\]|$)/) || url2.match(/^\.?\/([^\/\\]|$)/)) {
 		return true;
 	}
 	if (url1.match(/^(https?:)?\/\/[^\/]*[^a-z0-9\/.:_-]/i) || url2.match(/^(https?:)?\/\/[^\/]*[^a-z0-9\/.:_-]/i)) {
@@ -233,7 +233,7 @@ Rhymix.isSameHost = function(url) {
 	if (typeof url !== 'string') {
 		return false;
 	}
-	if (url.match(/^\.?\/[^\/\\]/)) {
+	if (url.match(/^\.?\/([^\/\\]|$)/)) {
 		return true;
 	}
 	if (url.match(/^\w+:[^\/]*$/) || url.match(/^(https?:)?\/\/[^\/]*[^a-z0-9\/.:_-]/i)) {
